@@ -193,17 +193,25 @@ async function canViewProfile(profileUser, viewerUid) {
 
 // ---------------- Router ----------------
 const routes = [
-  { re: /^#\/?$/, fn: renderHome, nav: "feed" },
-  { re: /^#\/about$/, fn: renderAbout, nav: "" },
-  { re: /^#\/post\/([\w-]+)$/, fn: (m) => renderPost(m[1]), nav: "feed" },
-  { re: /^#\/u\/([a-z0-9_]+)$/, fn: (m) => renderProfileByUsername(m[1]), nav: "profile" },
-  { re: /^#\/profile$/, fn: renderOwnProfile, nav: "profile" },
-  { re: /^#\/friends$/, fn: renderFriends, nav: "friends" },
-  { re: /^#\/settings$/, fn: renderSettings, nav: "profile" },
-  { re: /^#\/create$/, fn: renderCreate, nav: "create" },
-  { re: /^#\/login$/, fn: renderLogin, nav: "" },
-  { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "" },
+  { re: /^#\/?$/, fn: renderHome, nav: "feed", page: "feed" },
+  { re: /^#\/about$/, fn: renderAbout, nav: "", page: "about" },
+  { re: /^#\/post\/([\w-]+)$/, fn: (m) => renderPost(m[1]), nav: "feed", page: "post" },
+  { re: /^#\/u\/([a-z0-9_]+)$/, fn: (m) => renderProfileByUsername(m[1]), nav: "profile", page: "profile" },
+  { re: /^#\/profile$/, fn: renderOwnProfile, nav: "profile", page: "profile" },
+  { re: /^#\/friends$/, fn: renderFriends, nav: "friends", page: "friends" },
+  { re: /^#\/settings$/, fn: renderSettings, nav: "profile", page: "settings" },
+  { re: /^#\/create$/, fn: renderCreate, nav: "create", page: "create" },
+  { re: /^#\/login$/, fn: renderLogin, nav: "", page: "login" },
+  { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "", page: "setup" },
 ];
+
+// ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಶೈಲಿ (body.page-* class) — styles.css ನೋಡಿ.
+// page-* class ಗಳನ್ನು ಬದಲಾಯಿಸುವಾಗ ಹಳೆಯ ಎಲ್ಲಾ class ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಿ.
+const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories"];
+function setPageClass(page) {
+  document.body.classList.remove(...PAGE_CLASSES);
+  if (page) document.body.classList.add(`page-${page}`);
+}
 
 function setActiveNav(nav) {
   document.querySelectorAll("[data-nav]").forEach((a) => {
@@ -220,6 +228,7 @@ async function route() {
     const m = hash.match(r.re);
     if (m) {
       setActiveNav(r.nav);
+      setPageClass(r.page);
       try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
       window.scrollTo({ top: 0 });
       return;
@@ -290,7 +299,8 @@ function heroHtml() {
   return `
     <div class="hero">
       <div class="logo-big">ಕೋಶ</div>
-      <p class="tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
+      <p class="tagline">ಅಧ್ಯಾಯ ಒಂದು</p>
+      <p class="hero-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
       <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
     </div>`;
 }
@@ -359,6 +369,7 @@ function renderLogin() {
   if (!isFirebaseConfigured) { renderLanding(); return; }
   if (state.user) { location.hash = state.profile ? "#/" : "#/setup-profile"; return; }
   document.body.classList.add("login-screen");
+  setPageClass("login");
   view.innerHTML = `
     <div class="login-screen-wrap">
       <div class="login-blob b1" aria-hidden="true"></div>
@@ -367,7 +378,8 @@ function renderLogin() {
       <div class="login-card">
         <div class="login-anim a1">
           <div class="login-logo">ಕೋಶ</div>
-          <p class="login-tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
+          <p class="login-tagline">ಅಧ್ಯಾಯ ಒಂದು</p>
+          <p class="login-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
         </div>
         <div class="login-anim a2" style="margin-top:20px">
           <button class="btn-google" id="googleBtn" type="button">
@@ -763,6 +775,7 @@ function openStoryViewer(startIndex) {
   function show() {
     const s = list[idx];
     clearTimeout(storyTimer);
+    document.body.classList.add("page-stories");
     root.innerHTML = `
       <div class="modal-backdrop" style="padding:0">
         <div class="story-viewer">
@@ -789,7 +802,7 @@ function openStoryViewer(startIndex) {
     $("#storyNext").onclick = () => { idx + 1 < list.length ? (idx++, show()) : close(); };
     storyTimer = setTimeout(() => { idx + 1 < list.length ? (idx++, show()) : close(); }, 6000);
   }
-  function close() { clearTimeout(storyTimer); root.innerHTML = ""; }
+  function close() { clearTimeout(storyTimer); document.body.classList.remove("page-stories"); root.innerHTML = ""; }
   show();
 }
 

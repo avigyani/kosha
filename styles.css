@@ -19,6 +19,13 @@
   --line: #E4DDCC;
   --shadow: 0 1px 3px rgba(15, 76, 76, .10), 0 4px 14px rgba(15, 76, 76, .06);
   --radius: 14px;
+  /* Per-page accent (default = feed/teal). body.page-* ಕೆಳಗೆ ಬದಲಾಯಿಸುತ್ತದೆ. */
+  --accent: #14635D;
+  --accent-dark: #0F4C4C;
+  --accent-bright: #177E70;
+  --accent-soft: #E2EFEB;
+  --accent-light: #D9A85F;
+  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -29,22 +36,36 @@ body {
   font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
-  padding-bottom: 76px; /* space for bottom nav */
 }
-a { color: var(--teal-mid); text-decoration: none; }
+a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 img { max-width: 100%; display: block; }
 button { font-family: inherit; cursor: pointer; }
 input, textarea, select { font-family: inherit; font-size: 16px; color: var(--ink); }
 
-/* ---------- Top bar ---------- */
+/* ---------- Top bar (ಎಲ್ಲಾ ನ್ಯಾವಿಗೇಷನ್ ಇಲ್ಲೇ — ಮೊಬೈಲ್‌ನಲ್ಲೂ) ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   background: var(--teal); color: #FAF6EF;
-  padding: 10px 14px;
+  padding: 8px 14px 0;
   box-shadow: 0 2px 8px rgba(9, 56, 56, .30);
 }
+/* ಮೇಲಿನ ನ್ಯಾವ್ — ಮೊಬೈಲ್‌ನಲ್ಲಿ ಬ್ರಾಂಡ್ ಕೆಳಗೆ ಅಡ್ಡಲಾಗಿ scroll ಆಗುವ ಸಾಲು,
+   ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಬ್ರಾಂಡ್ ಮತ್ತು actions ನಡುವೆ ಒಂದೇ ಸಾಲು. */
+.top-nav {
+  order: 3; flex: 1 1 100%;
+  display: flex; gap: 2px; overflow-x: auto;
+  padding: 6px 0 8px; margin-top: 8px; scrollbar-width: none;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+.top-nav::-webkit-scrollbar { display: none; }
+.top-nav a {
+  flex: 0 0 auto; color: #DCE9E5; font-weight: 600; font-size: 14px;
+  padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+}
+.top-nav a:hover { text-decoration: none; background: rgba(255, 255, 255, .10); }
+.top-nav a.active { color: var(--accent-light); background: rgba(255, 255, 255, .16); }
 .brand { color: #FAF6EF; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
 .brand:hover { text-decoration: none; }
 .brand span { display: block; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 11px; font-weight: 500; color: var(--copper-light); letter-spacing: 1.5px; }
@@ -59,10 +80,10 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 /* ---------- Layout ---------- */
 .view { max-width: 640px; margin: 0 auto; padding: 14px 12px 20px; }
 .card {
-  background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--teal-mid); border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius);
   box-shadow: var(--shadow); padding: 14px; margin-bottom: 14px;
 }
-.card h2, .card h3 { margin: 0 0 8px; color: var(--teal-dark); font-family: "Noto Serif Kannada", "Tiro Kannada", serif; }
+.card h2, .card h3 { margin: 0 0 8px; color: var(--accent-dark); font-family: var(--heading-font); }
 .muted { color: var(--muted); font-size: 14px; }
 .small { font-size: 13px; }
 .center { text-align: center; }
@@ -71,19 +92,37 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 .mt { margin-top: 12px; }
 .mb { margin-bottom: 12px; }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons — ಹೊಳೆಯುವ (glossy), premium ---------- */
 .btn {
+  position: relative; overflow: hidden;
   display: inline-block; border: none; border-radius: 999px;
   padding: 10px 18px; font-size: 15px; font-weight: 600;
-  background: var(--teal); color: #FAF6EF; text-align: center;
+  background: linear-gradient(180deg, var(--accent-bright) 0%, var(--accent) 48%, var(--accent-dark) 100%);
+  color: #FAF6EF; text-align: center; text-shadow: 0 1px 1px rgba(0, 0, 0, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .14),
+    0 2px 6px rgba(9, 56, 56, .28), 0 6px 16px rgba(9, 56, 56, .12);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
 }
-.btn:hover { background: var(--teal-dark); }
+/* ಮೇಲ್ಭಾಗದ ಹೊಳಪು — ಗಾಜಿನಂತಹ sheen */
+.btn::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 55%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0));
+  border-radius: inherit; pointer-events: none;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active {
+  transform: translateY(1px) scale(.99);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 1px 3px rgba(9, 56, 56, .28);
+}
 .btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn-gold { background: var(--copper); color: var(--ink); }
-.btn-gold:hover { background: #A9762F; }
-.btn-outline { background: #FFFDF7; color: var(--teal); border: 1.5px solid var(--teal); }
-.btn-outline:hover { background: var(--teal-soft); }
-.btn-ghost { background: transparent; color: var(--ink-soft); border: 1.5px solid var(--line); }
+.btn-gold {
+  background: linear-gradient(180deg, var(--copper-light) 0%, var(--copper) 48%, var(--copper-dark) 100%);
+  color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .25);
+}
+.btn-gold:hover { filter: brightness(1.07); }
+.btn-outline { background: #FFFDF7; color: var(--accent); border: 1.5px solid var(--accent); transition: background .15s ease, border-color .15s ease; }
+.btn-outline:hover { background: var(--accent-soft); }
+.btn-ghost { background: transparent; color: var(--ink-soft); border: 1.5px solid var(--line); transition: background .15s ease; }
 .btn-ghost:hover { background: var(--cream-2); }
 .btn-block { display: block; width: 100%; }
 .btn-sm { padding: 6px 12px; font-size: 13px; }
@@ -95,52 +134,37 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
   width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px;
   background: #FFFDF7; outline: none;
 }
-.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(23, 126, 112, .22); }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field textarea { min-height: 140px; resize: vertical; line-height: 1.7; }
 .field .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .field .error { font-size: 13px; color: var(--copper-dark); margin-top: 4px; }
 input[type="file"] { padding: 6px 0; }
 .check-line { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 
-/* ---------- Bottom nav ---------- */
-.bottomnav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  background: var(--teal); border-top: 1px solid var(--teal-dark);
-  display: flex; justify-content: space-around;
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-}
-.bottomnav a {
-  flex: 1; text-align: center; color: #DCE9E5;
-  font-size: 13px; font-weight: 600; padding: 4px 2px; border-radius: 10px;
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-}
-.bottomnav a:hover { text-decoration: none; background: rgba(255, 255, 255, .08); }
-.bottomnav a.active { color: var(--copper-light); }
-.bottomnav svg { width: 22px; height: 22px; }
-
 /* ---------- Setup banner / landing ---------- */
 .setup-banner {
-  background: var(--teal-soft); border-bottom: 2px solid var(--teal-mid);
+  background: var(--accent-soft); border-bottom: 2px solid var(--accent);
   color: var(--ink); padding: 10px 14px; font-size: 14px; text-align: center;
 }
 .hero { text-align: center; padding: 26px 12px 10px; }
 .hero .logo-big {
   font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
-  font-size: 56px; font-weight: 700; color: var(--teal); line-height: 1;
+  font-size: 56px; font-weight: 700; color: var(--accent-dark); line-height: 1;
 }
-.hero .tagline { font-size: 17px; color: var(--ink-soft); margin-top: 6px; }
+.hero .tagline { font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 22px; font-weight: 700; color: var(--accent-dark); margin-top: 8px; }
+.hero .hero-subtitle { font-size: 16px; color: var(--ink-soft); margin-top: 4px; }
 .feature-list { list-style: none; padding: 0; margin: 12px 0; }
 .feature-list li { padding: 7px 0 7px 28px; position: relative; border-bottom: 1px dashed var(--line); }
 .feature-list li::before {
   content: ""; position: absolute; left: 2px; top: 14px;
-  width: 10px; height: 10px; border-radius: 50%; background: var(--teal-mid);
+  width: 10px; height: 10px; border-radius: 50%; background: var(--accent-bright);
   border: 2px solid var(--copper);
 }
 .steps { counter-reset: step; list-style: none; padding: 0; }
 .steps li { counter-increment: step; padding: 8px 0 8px 34px; position: relative; }
 .steps li::before {
   content: counter(step); position: absolute; left: 0; top: 8px;
-  width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: #FAF6EF;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #FAF6EF;
   font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
 }
 code.inline { background: var(--cream-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
@@ -171,12 +195,12 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: 0 0 auto; border: 1.5px solid var(--teal); background: #FFFDF7; color: var(--teal);
+  flex: 0 0 auto; border: 1.5px solid var(--accent); background: #FFFDF7; color: var(--accent);
   border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600;
 }
-.chip.active { background: var(--teal); color: #FAF6EF; }
+.chip.active { background: var(--accent); color: #FAF6EF; }
 .search-box { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #FFFDF7; outline: none; margin-bottom: 12px; }
-.search-box:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(23, 126, 112, .22); }
+.search-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---------- Post cards ---------- */
 .post-card { cursor: pointer; }
@@ -192,11 +216,11 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .post-author .who .uname { font-size: 13px; color: var(--muted); }
 .post-time { font-size: 12px; color: var(--muted); }
 .cat-badge {
-  display: inline-block; font-size: 12px; font-weight: 700; color: var(--teal-dark);
-  background: var(--teal-soft); border: 1px solid var(--teal-mid);
+  display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent-dark);
+  background: var(--accent-soft); border: 1px solid var(--accent);
   border-radius: 999px; padding: 2px 10px; margin-bottom: 6px;
 }
-.post-title { font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 19px; font-weight: 700; margin: 0 0 6px; color: var(--ink); line-height: 1.4; }
+.post-title { font-family: var(--heading-font); font-size: 19px; font-weight: 700; margin: 0 0 6px; color: var(--ink); line-height: 1.4; }
 .post-content { white-space: pre-wrap; word-wrap: break-word; }
 .post-content.poem { font-family: "Tiro Kannada", serif; font-size: 17px; line-height: 1.9; }
 .post-photo { border-radius: 10px; margin-top: 10px; width: 100%; object-fit: cover; max-height: 420px; }
@@ -207,9 +231,9 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
 .action-btn:hover { background: var(--cream-2); }
-.action-btn.liked { color: var(--teal-bright); }
+.action-btn.liked { color: var(--accent-bright); }
 .action-btn svg { width: 19px; height: 19px; flex: 0 0 auto; }
-.read-more { color: var(--teal-mid); font-weight: 600; font-size: 14px; background: none; border: none; padding: 0; }
+.read-more { color: var(--accent); font-weight: 600; font-size: 14px; background: none; border: none; padding: 0; }
 
 /* ---------- Comments ---------- */
 .comment { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -220,13 +244,13 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .comment-body .c-text { font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
 .comment-form { display: flex; gap: 8px; margin-top: 12px; }
 .comment-form input { flex: 1; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 999px; outline: none; background: #FFFDF7; }
-.comment-form input:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(23, 126, 112, .22); }
+.comment-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---------- Profile ---------- */
 .profile-head { text-align: center; padding: 8px 0 4px; }
 .profile-head .avatar, .profile-head .avatar-initial { width: 92px; height: 92px; font-size: 38px; margin: 0 auto 10px; }
-.profile-head h2 { margin: 0; font-size: 22px; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; color: var(--teal-dark); }
-.pen-name { color: var(--teal-mid); font-weight: 600; font-size: 15px; }
+.profile-head h2 { margin: 0; font-size: 22px; font-family: var(--heading-font); color: var(--accent-dark); }
+.pen-name { color: var(--accent); font-weight: 600; font-size: 15px; }
 .profile-stats { display: flex; justify-content: center; gap: 28px; margin: 12px 0; }
 .profile-stats .stat { text-align: center; }
 .profile-stats .stat b { display: block; font-size: 19px; }
@@ -248,7 +272,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
   display: flex; align-items: center; justify-content: center; padding: 0;
 }
 .modal-box {
-  background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--teal-mid); border-radius: var(--radius); padding: 18px; width: min(92vw, 480px);
+  background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: 18px; width: min(92vw, 480px);
   max-height: 88vh; overflow-y: auto;
 }
 .story-viewer {
@@ -271,34 +295,78 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
-  background: var(--teal); color: #FAF6EF; padding: 10px 18px; border-radius: 999px;
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: var(--accent-dark); color: #FAF6EF; padding: 10px 18px; border-radius: 999px;
   font-size: 14px; z-index: 200; max-width: 90vw; text-align: center;
   box-shadow: 0 4px 16px rgba(9, 56, 56, .35);
 }
 .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
 .divider { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
-.section-title { font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 17px; font-weight: 700; color: var(--teal-dark); margin: 18px 0 8px; }
+.section-title { font-family: var(--heading-font); font-size: 17px; font-weight: 700; color: var(--accent-dark); margin: 18px 0 8px; }
 @media (min-width: 700px) {
-  body { padding-bottom: 20px; }
-  .bottomnav { display: none; }
-  .topbar { padding: 10px 24px; }
-  .desktop-nav { display: flex !important; gap: 4px; }
-  .desktop-nav a { color: #FAF6EF; font-weight: 600; padding: 6px 12px; border-radius: 999px; font-size: 15px; }
-  .desktop-nav a:hover, .desktop-nav a.active { background: rgba(255,255,255,.18); text-decoration: none; }
+  .topbar { flex-wrap: nowrap; padding: 10px 24px; }
+  .top-nav { order: 2; flex: 0 1 auto; border-top: none; margin-top: 0; padding: 0; overflow: visible; gap: 4px; }
+  .top-nav a { font-size: 15px; }
+  .top-actions { order: 3; }
 }
-.desktop-nav { display: none; }
+
+/* ============================================================
+   Per-page identity — ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ accent + heading font.
+   Teal + Cream ಕುಟುಂಬದೊಳಗೇ ಸಣ್ಣ ಬದಲಾವಣೆಗಳು ಮಾತ್ರ.
+   ============================================================ */
+/* Feed (default) — :root ಮೌಲ್ಯಗಳೇ ಬಳಕೆಯಾಗುತ್ತವೆ; override ಬೇಡ. */
+body.page-profile {
+  --accent: #B07A2E; --accent-dark: #7A5518; --accent-bright: #C08A3E;
+  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
+}
+body.page-setup {
+  --accent: #B07A2E; --accent-dark: #7A5518; --accent-bright: #C08A3E;
+  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
+}
+body.page-friends {
+  --accent: #C08A3E; --accent-dark: #96692A; --accent-bright: #D9A85F;
+  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --heading-font: "Baloo Tamma 2", "Noto Sans Kannada", sans-serif;
+}
+body.page-post {
+  --accent: #14532D; --accent-dark: #0E3D20; --accent-bright: #1E6B3C;
+  --accent-soft: #E3EFE6; --accent-light: #9CC8A8;
+  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+}
+body.page-create {
+  --accent: #177E70; --accent-dark: #0F4C4C; --accent-bright: #1B8A7A;
+  --accent-soft: #E2EFEB; --accent-light: #D9A85F;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
+}
+body.page-settings {
+  --accent: #33566B; --accent-dark: #24404F; --accent-bright: #48708A;
+  --accent-soft: #E2EBF0; --accent-light: #A8C4D4;
+  --heading-font: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif;
+}
+body.page-about {
+  --accent: #C08A3E; --accent-dark: #96692A; --accent-bright: #D9A85F;
+  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+}
+/* Stories viewer — ನೇರಳೆ (violet) ಛಾಯೆ */
+body.page-stories {
+  --accent: #5B4B8A; --accent-dark: #453A6B; --accent-bright: #7A68AD;
+  --accent-soft: #E9E5F5; --accent-light: #C3B8E8;
+  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+}
+body.page-stories .modal-backdrop { background: rgba(36, 27, 58, .88); }
+body.page-stories .story-viewer { background: linear-gradient(180deg, #241B3A 0%, #3A2E5C 100%); }
+body.page-stories .story-progress .seg.active i { background: #C3B8E8; }
 
 /* ============================================================
    Login screen — ಮೊದಲ ಪರದೆ (animated, trending style)
    Full-screen deep-teal gradient + floating blobs + glass card.
    ============================================================ */
-body.login-screen { padding-bottom: 0; }
-body.login-screen .topbar,
-body.login-screen .bottomnav { display: none; }
+body.login-screen .topbar { display: none; }
 body.login-screen .view { max-width: none; padding: 0; }
 body.login-screen #setupBanner { display: none; }
-body.login-screen .toast { bottom: 24px; }
 
 .login-screen-wrap {
   position: relative; overflow: hidden; min-height: 100dvh;
@@ -337,7 +405,8 @@ body.login-screen .toast { bottom: 24px; }
   from { background-position: 110% 0; }
   to { background-position: -10% 0; }
 }
-.login-tagline { text-align: center; color: var(--ink-soft); font-size: 15px; margin: 6px 0 0; }
+.login-tagline { text-align: center; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 21px; font-weight: 700; color: var(--teal-dark); margin: 8px 0 0; letter-spacing: .5px; }
+.login-subtitle { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 4px 0 0; }
 /* ಹಂತ ಹಂತವಾಗಿ ಮೇಲೆ ಬರುವ entrance */
 .login-anim { opacity: 0; animation: riseIn .55s cubic-bezier(.22, .9, .3, 1) forwards; }
 .login-anim.a1 { animation-delay: .05s; }
@@ -373,7 +442,7 @@ body.login-screen .toast { bottom: 24px; }
 @keyframes btnShine { 0% { left: -80px; } 55%, 100% { left: 110%; } }
 .btn-shimmer:active { transform: scale(.98); }
 .login-about { text-align: center; margin: 16px 0 0; font-size: 14px; }
-.login-about a { color: var(--teal-mid); font-weight: 600; }
+.login-about a { color: var(--accent); font-weight: 600; }
 .login-foot { position: relative; z-index: 2; color: rgba(250, 246, 239, .75); font-size: 13px; text-align: center; margin: 0; letter-spacing: .4px; }
 
 /* ---------- Boot shell (app.js ಲೋಡ್ ಆಗುವ ಮುನ್ನಿನ ತಾತ್ಕಾಲಿಕ ಪರದೆ) ---------- */
