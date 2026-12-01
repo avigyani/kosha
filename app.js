@@ -863,7 +863,7 @@ async function renderPost(postId) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
           <span id="shareCount">${post.sharesCount || 0}</span>
         </button>
-        ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--red)">ಅಳಿಸಿ</button>` : ""}
+        ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--copper)">ಅಳಿಸಿ</button>` : ""}
       </div>
     </div>
     <div class="card">
