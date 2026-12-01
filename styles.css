@@ -95,7 +95,7 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
   width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px;
   background: #FFFDF7; outline: none;
 }
-.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--teal-mid); }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(23, 126, 112, .22); }
 .field textarea { min-height: 140px; resize: vertical; line-height: 1.7; }
 .field .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .field .error { font-size: 13px; color: var(--copper-dark); margin-top: 4px; }
@@ -176,7 +176,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 }
 .chip.active { background: var(--teal); color: #FAF6EF; }
 .search-box { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #FFFDF7; outline: none; margin-bottom: 12px; }
-.search-box:focus { border-color: var(--teal-mid); }
+.search-box:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(23, 126, 112, .22); }
 
 /* ---------- Post cards ---------- */
 .post-card { cursor: pointer; }
@@ -220,7 +220,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .comment-body .c-text { font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
 .comment-form { display: flex; gap: 8px; margin-top: 12px; }
 .comment-form input { flex: 1; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 999px; outline: none; background: #FFFDF7; }
-.comment-form input:focus { border-color: var(--teal-mid); }
+.comment-form input:focus { border-color: var(--teal-mid); box-shadow: 0 0 0 3px rgba(23, 126, 112, .22); }
 
 /* ---------- Profile ---------- */
 .profile-head { text-align: center; padding: 8px 0 4px; }
@@ -288,3 +288,106 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
   .desktop-nav a:hover, .desktop-nav a.active { background: rgba(255,255,255,.18); text-decoration: none; }
 }
 .desktop-nav { display: none; }
+
+/* ============================================================
+   Login screen — ಮೊದಲ ಪರದೆ (animated, trending style)
+   Full-screen deep-teal gradient + floating blobs + glass card.
+   ============================================================ */
+body.login-screen { padding-bottom: 0; }
+body.login-screen .topbar,
+body.login-screen .bottomnav { display: none; }
+body.login-screen .view { max-width: none; padding: 0; }
+body.login-screen #setupBanner { display: none; }
+body.login-screen .toast { bottom: 24px; }
+
+.login-screen-wrap {
+  position: relative; overflow: hidden; min-height: 100dvh;
+  background: linear-gradient(160deg, #0F4C4C 0%, #14635D 45%, #0A3333 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 28px 16px 20px; gap: 16px;
+}
+/* ತೇಲುವ ಮೃದು ಆಕಾರಗಳು (pure CSS, ನಿಧಾನ) */
+.login-blob { position: absolute; border-radius: 50%; filter: blur(46px); pointer-events: none; }
+.login-blob.b1 { width: 280px; height: 280px; background: #1B7A6E; opacity: .55; top: -70px; left: -80px; animation: blobFloat 16s ease-in-out infinite alternate; }
+.login-blob.b2 { width: 240px; height: 240px; background: #C08A3E; opacity: .35; bottom: -60px; right: -70px; animation: blobFloat 20s ease-in-out infinite alternate-reverse; }
+.login-blob.b3 { width: 180px; height: 180px; background: #7FB8AD; opacity: .35; top: 38%; right: -60px; animation: blobFloat 14s ease-in-out infinite alternate; }
+@keyframes blobFloat {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(34px, 28px) scale(1.12); }
+}
+/* ಗಾಜಿನ ಕಾರ್ಡ್ (glassmorphism) */
+.login-card {
+  position: relative; z-index: 2; width: 100%; max-width: 420px;
+  background: rgba(255, 253, 247, .86);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 26px; padding: 28px 22px 22px;
+  box-shadow: 0 24px 60px rgba(4, 32, 30, .45);
+}
+/* ಹೊಳೆಯುವ ಲೋಗೋ */
+.login-logo {
+  font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
+  font-size: 54px; font-weight: 700; line-height: 1.05; text-align: center;
+  background: linear-gradient(110deg, #0F4C4C 35%, #C08A3E 50%, #0F4C4C 65%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: logoShimmer 5s ease-in-out infinite alternate;
+}
+@keyframes logoShimmer {
+  from { background-position: 110% 0; }
+  to { background-position: -10% 0; }
+}
+.login-tagline { text-align: center; color: var(--ink-soft); font-size: 15px; margin: 6px 0 0; }
+/* ಹಂತ ಹಂತವಾಗಿ ಮೇಲೆ ಬರುವ entrance */
+.login-anim { opacity: 0; animation: riseIn .55s cubic-bezier(.22, .9, .3, 1) forwards; }
+.login-anim.a1 { animation-delay: .05s; }
+.login-anim.a2 { animation-delay: .18s; }
+.login-anim.a3 { animation-delay: .3s; }
+.login-anim.a4 { animation-delay: .42s; }
+.login-anim.a5 { animation-delay: .55s; }
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Google ಬಟನ್ — ಬಿಳಿ, ಪ್ರಮುಖ */
+.btn-google {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; background: #fff; color: #1F1F1F; border: 1.5px solid #DADCE0;
+  border-radius: 999px; padding: 11px 16px; font-size: 15px; font-weight: 600;
+  box-shadow: 0 2px 8px rgba(4, 32, 30, .18);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-google:hover { box-shadow: 0 4px 14px rgba(4, 32, 30, .22); }
+.btn-google:active { transform: scale(.97); }
+.btn-google svg { width: 20px; height: 20px; flex: 0 0 auto; }
+/* "ಅಥವಾ" ವಿಭಾಜಕ */
+.login-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 18px 0 4px; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+/* ಹೊಳಪು + ಒತ್ತಿದಾಗ ಕುಗ್ಗುವ submit ಬಟನ್ */
+.btn-shimmer { position: relative; overflow: hidden; transition: transform .15s ease; }
+.btn-shimmer::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 60px; left: -80px;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent);
+  animation: btnShine 3.2s ease-in-out infinite;
+}
+@keyframes btnShine { 0% { left: -80px; } 55%, 100% { left: 110%; } }
+.btn-shimmer:active { transform: scale(.98); }
+.login-about { text-align: center; margin: 16px 0 0; font-size: 14px; }
+.login-about a { color: var(--teal-mid); font-weight: 600; }
+.login-foot { position: relative; z-index: 2; color: rgba(250, 246, 239, .75); font-size: 13px; text-align: center; margin: 0; letter-spacing: .4px; }
+
+/* ---------- Boot shell (app.js ಲೋಡ್ ಆಗುವ ಮುನ್ನಿನ ತಾತ್ಕಾಲಿಕ ಪರದೆ) ---------- */
+.boot-shell { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.boot-logo {
+  font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
+  font-size: 52px; font-weight: 700; color: var(--teal); line-height: 1;
+  animation: bootPulse 1.6s ease-in-out infinite;
+}
+@keyframes bootPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+
+/* ---------- Reduced motion — ಅನಿಮೇಷನ್ ಬೇಡ ಎನ್ನುವವರಿಗೆ ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .login-blob, .login-logo, .btn-shimmer::after, .boot-logo { animation: none !important; }
+  .login-anim { opacity: 1; animation: none; }
+  .story-progress .seg.active i { animation: none; }
+}

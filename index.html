@@ -26,36 +26,11 @@
 <div id="setupBanner" class="setup-banner" hidden></div>
 
 <main id="view" class="view" aria-live="polite">
-  <!-- ಕೆಳಗಿನ ವಿಷಯವು app.js ಲೋಡ್ ಆಗುವ ಮೊದಲೇ (ಅಥವಾ Firebase CDN ತಲುಪದಿದ್ದರೂ) ಕಾಣಿಸುತ್ತದೆ.
-       app.js ಲೋಡ್ ಆದ ನಂತರ ಇದನ್ನು ಕ್ರಿಯಾತ್ಮಕ ವಿಷಯದಿಂದ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ. -->
-  <div class="hero">
-    <div class="logo-big">ಕೋಶ</div>
-    <p class="tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
-    <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
-  </div>
-  <div class="card">
-    <h3>ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?</h3>
-    <ul class="feature-list">
-      <li><b>ಪ್ರೊಫೈಲ್</b> — ನಿಮ್ಮ ಹೆಸರು, ಕಾವ್ಯನಾಮ, ಫೋಟೋ, ಬಯೋ</li>
-      <li><b>ಬರಹಗಳು</b> — ಕವನ, ಕಥೆ, ಲೇಖನ, ಫೋಟೋ ಪ್ರಕಟಿಸಿ</li>
-      <li><b>ಸ್ನೇಹಿತರು</b> — ಸ್ನೇಹಿತರಾಗಿ, ಅವರ ಬರಹಗಳನ್ನು ಓದಿ</li>
-      <li><b>like • ಕಾಮೆಂಟ್ • share</b> — ಬರಹಗಳ ಮೇಲೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ</li>
-      <li><b>ಕಥೆಗಳು</b> — 24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ</li>
-      <li><b>ಗೌಪ್ಯತೆ</b> — ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Firebase setup ಬಾಕಿ ಇದೆ</h3>
-    <p>ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:</p>
-    <ol class="steps">
-      <li><b>Firebase Console</b> (console.firebase.google.com) ನಲ್ಲಿ <b>kosha</b> ಪ್ರಾಜೆಕ್ಟ್ ರಚಿಸಿ.</li>
-      <li><b>Authentication</b> ನಲ್ಲಿ <b>Google</b> ಮತ್ತು <b>Email/Password</b> sign-in enable ಮಾಡಿ.</li>
-      <li><b>Firestore Database</b> ರಚಿಸಿ; <code class="inline">firestore.rules</code> ಪ್ರಕಟಿಸಿ.</li>
-      <li><b>Cloudinary</b> ನಲ್ಲಿ free ಖಾತೆ + unsigned upload preset ರಚಿಸಿ; <code class="inline">cloudinary-config.js</code> ನಲ್ಲಿ ಮೌಲ್ಯಗಳನ್ನು ಹಾಕಿ.</li>
-      <li>Project settings → Web app ರಚಿಸಿ, config ನಕಲಿಸಿ.</li>
-      <li><code class="inline">firebase-config.js</code> ನಲ್ಲಿ <code class="inline">PASTE_YOUR_...</code> ಮೌಲ್ಯಗಳನ್ನು ಬದಲಿಸಿ.</li>
-    </ol>
-    <p class="muted">ವಿವರವಾದ ಹಂತಗಳು <code class="inline">README.md</code> ನಲ್ಲಿವೆ.</p>
+  <!-- app.js ಲೋಡ್ ಆಗುವ ಮೊದಲಿನ ತಾತ್ಕಾಲಿಕ ಪರದೆ ಮಾತ್ರ. app.js ಲೋಡ್ ಆದ
+       ನಂತರ ಇದನ್ನು ಲಾಗಿನ್ ಪರದೆ / feed ನಿಂದ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ. -->
+  <div class="boot-shell">
+    <div class="boot-logo">ಕೋಶ</div>
+    <p class="muted">ಲೋಡ್ ಆಗುತ್ತಿದೆ...</p>
   </div>
 </main>
 
@@ -81,6 +56,17 @@
 <div id="modalRoot"></div>
 <div id="toast" class="toast" hidden></div>
 
+<script>
+  // app.js (module) ಲೋಡ್ ಆಗದಿದ್ದರೆ — ಉದಾ: Firebase CDN ತಲುಪದಿದ್ದರೆ —
+  // 9 ಸೆಕೆಂಡ್ ನಂತರ ಸ್ನೇಹಪೂರ್ವಕ ಸಂದೇಶ ತೋರಿಸಿ (ಖಾಲಿ ಪರದೆ ಬೇಡ).
+  window.__koshaBooted = false;
+  setTimeout(function () {
+    if (!window.__koshaBooted) {
+      var v = document.getElementById("view");
+      if (v) v.innerHTML = '<div class="card center"><h3>ಲೋಡ್ ಆಗಲಿಲ್ಲ</h3><p class="muted">ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಪುಟವನ್ನು refresh ಮಾಡಿ.<br>ಸಮಸ್ಯೆ ಮುಂದುವರಿದರೆ, Firebase ಸಂರಚನೆಗಾಗಿ README.md ನೋಡಿ.</p></div>';
+    }
+  }, 9000);
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

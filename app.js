@@ -193,7 +193,8 @@ async function canViewProfile(profileUser, viewerUid) {
 
 // ---------------- Router ----------------
 const routes = [
-  { re: /^#\/?$/, fn: renderFeed, nav: "feed" },
+  { re: /^#\/?$/, fn: renderHome, nav: "feed" },
+  { re: /^#\/about$/, fn: renderAbout, nav: "" },
   { re: /^#\/post\/([\w-]+)$/, fn: (m) => renderPost(m[1]), nav: "feed" },
   { re: /^#\/u\/([a-z0-9_]+)$/, fn: (m) => renderProfileByUsername(m[1]), nav: "profile" },
   { re: /^#\/profile$/, fn: renderOwnProfile, nav: "profile" },
@@ -211,6 +212,9 @@ function setActiveNav(nav) {
 }
 
 async function route() {
+  // ಲಾಗಿನ್ ಪರದೆಯ full-screen ಶೈಲಿಯನ್ನು ಪ್ರತಿ route ನಲ್ಲೂ ಮೊದಲು ತೆಗೆದುಹಾಕಿ;
+  // renderLogin ಅಗತ್ಯವಿದ್ದರೆ ಅದನ್ನು ಮತ್ತೆ ಹಾಕುತ್ತದೆ.
+  document.body.classList.remove("login-screen");
   const hash = location.hash || "#/";
   for (const r of routes) {
     const m = hash.match(r.re);
@@ -280,13 +284,19 @@ window.addEventListener("hashchange", route);
 // ============================================================
 // ಮುಖಪುಟ / Setup ಪರದೆ (Firebase config ಇಲ್ಲದಿದ್ದಾಗ)
 // ============================================================
-function renderLanding() {
-  view.innerHTML = `
+// ಕೋಶದ ಬಗ್ಗೆ — ಲಾಗಿನ್ ಪರದೆಯಿಂದ "ಕೋಶದ ಬಗ್ಗೆ" ಲಿಂಕ್ ಮೂಲಕ ತಲುಪುವ ಪುಟ.
+// renderLanding ಮತ್ತು renderAbout ಎರಡೂ ಇದೇ ವಿಷಯವನ್ನು ಬಳಸುತ್ತವೆ.
+function heroHtml() {
+  return `
     <div class="hero">
       <div class="logo-big">ಕೋಶ</div>
       <p class="tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
       <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
-    </div>
+    </div>`;
+}
+
+function featuresCardHtml() {
+  return `
     <div class="card">
       <h3>ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?</h3>
       <ul class="feature-list">
@@ -297,7 +307,11 @@ function renderLanding() {
         <li><b>ಕಥೆಗಳು</b> — 24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ</li>
         <li><b>ಗೌಪ್ಯತೆ</b> — ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ</li>
       </ul>
-    </div>
+    </div>`;
+}
+
+function setupCardHtml() {
+  return `
     <div class="card">
       <h3>Firebase setup ಬಾಕಿ ಇದೆ</h3>
       <p>ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:</p>
@@ -311,8 +325,31 @@ function renderLanding() {
       </ol>
       <p class="muted">ವಿವರವಾದ ಹಂತಗಳು <code class="inline">README.md</code> ನಲ್ಲಿವೆ.</p>
     </div>`;
+}
+
+function renderLanding() {
+  view.innerHTML = heroHtml() + featuresCardHtml() + setupCardHtml();
   $("#setupBanner").hidden = false;
   $("#setupBanner").innerHTML = `ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.`;
+}
+
+// ಮೊದಲ ಪರದೆ: ಲಾಗಿನ್ ಆಗಿಲ್ಲದಿದ್ದರೆ ಲಾಗಿನ್ ಪರದೆ, ಆಗಿದ್ದರೆ ನೇರ feed.
+function renderHome() {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  if (!state.user) { renderLogin(); return; }
+  return renderFeed();
+}
+
+// ಕೋಶದ ಬಗ್ಗೆ — ಲಾಗಿನ್ ಪರದೆಯಿಂದ ತಲುಪುವ ಪರಿಚಯ ಪುಟ.
+function renderAbout() {
+  view.innerHTML = heroHtml() + featuresCardHtml() + `
+    <div class="card center">
+      ${state.user
+        ? `<a class="btn" href="#/">ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ</a>`
+        : `<a class="btn" href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>`}
+    </div>
+    ${!isFirebaseConfigured ? setupCardHtml() : ""}`;
+  $("#setupBanner").hidden = true;
 }
 
 // ============================================================
@@ -321,21 +358,36 @@ function renderLanding() {
 function renderLogin() {
   if (!isFirebaseConfigured) { renderLanding(); return; }
   if (state.user) { location.hash = state.profile ? "#/" : "#/setup-profile"; return; }
+  document.body.classList.add("login-screen");
   view.innerHTML = `
-    <div class="card">
-      <h2>ಲಾಗಿನ್ / ಖಾತೆ ರಚಿಸಿ</h2>
-      <p class="muted">ಕೋಶಕ್ಕೆ ಸೇರಲು Google ಅಥವಾ ಇಮೇಲ್ ಬಳಸಿ.</p>
-      <button class="btn btn-block" id="googleBtn">Google ಮೂಲಕ ಲಾಗಿನ್</button>
-      <hr class="divider">
-      <form id="emailForm">
-        <div class="field"><label for="email">ಇಮೇಲ್</label>
-          <input id="email" type="email" required autocomplete="email" placeholder="ನಿಮ್ಮ ಇಮೇಲ್"></div>
-        <div class="field"><label for="password">ಪಾಸ್‌ವರ್ಡ್</label>
-          <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
-        <p class="error" id="authError" hidden></p>
-        <button class="btn btn-block" type="submit" id="emailSubmit">ಲಾಗಿನ್</button>
-        <p class="center mt"><button type="button" class="read-more" id="toggleMode">ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ</button></p>
-      </form>
+    <div class="login-screen-wrap">
+      <div class="login-blob b1" aria-hidden="true"></div>
+      <div class="login-blob b2" aria-hidden="true"></div>
+      <div class="login-blob b3" aria-hidden="true"></div>
+      <div class="login-card">
+        <div class="login-anim a1">
+          <div class="login-logo">ಕೋಶ</div>
+          <p class="login-tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
+        </div>
+        <div class="login-anim a2" style="margin-top:20px">
+          <button class="btn-google" id="googleBtn" type="button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+            Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ
+          </button>
+        </div>
+        <div class="login-divider login-anim a3"><span>ಅಥವಾ</span></div>
+        <form id="emailForm" class="login-anim a4">
+          <div class="field"><label for="email">ಇಮೇಲ್</label>
+            <input id="email" type="email" required autocomplete="email" placeholder="ನಿಮ್ಮ ಇಮೇಲ್"></div>
+          <div class="field"><label for="password">ಪಾಸ್‌ವರ್ಡ್</label>
+            <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
+          <p class="error" id="authError" hidden></p>
+          <button class="btn btn-shimmer btn-block" type="submit" id="emailSubmit">ಲಾಗಿನ್</button>
+          <p class="center mt"><button type="button" class="read-more" id="toggleMode">ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ</button></p>
+        </form>
+        <p class="login-about login-anim a5"><a href="#/about">ಕೋಶದ ಬಗ್ಗೆ</a></p>
+      </div>
+      <p class="login-foot login-anim a5">ಕವನ • ಕಥೆ • ಲೇಖನ • ಸ್ನೇಹಿತರು</p>
     </div>`;
   let mode = "login";
   $("#toggleMode").onclick = () => {
@@ -1356,6 +1408,7 @@ async function renderFriends() {
 // ============================================================
 // Boot
 // ============================================================
+window.__koshaBooted = true; // index.html ನ fallback ಸ್ಕ್ರಿಪ್ಟ್‌ಗೆ ಸೂಚನೆ
 if (!isFirebaseConfigured) {
   const banner = $("#setupBanner");
   banner.hidden = false;
