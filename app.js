@@ -1,0 +1,1368 @@
+// ಕೋಶ (Kosha) — v1 | Vanilla JS + Firebase v10 (CDN)
+// ============================================================
+// ವೈಶಿಷ್ಟ್ಯಗಳು: Auth (Google + Email), Feed, Posts, Comments,
+// Likes, Share, Profiles + Settings, Friends, 24h Stories.
+// Firebase config ಇಲ್ಲದಿದ್ದರೆ setup ಪರದೆ ತೋರಿಸುತ್ತದೆ, crash ಆಗುವುದಿಲ್ಲ.
+import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
+import { cloudinaryConfig, isCloudinaryConfigured } from "./cloudinary-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserLocalPersistence, updatePassword,
+  EmailAuthProvider, reauthenticateWithCredential,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
+  addDoc, query, where, orderBy, startAt, endAt, limit, getDocs, serverTimestamp,
+  increment, writeBatch, Timestamp,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ---------------- Firebase init (config ಇದ್ದರೆ ಮಾತ್ರ) ----------------
+let app = null, auth = null, db = null;
+if (isFirebaseConfigured) {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
+}
+
+// ---------------- ಸ್ಥಿತಿ (state) ----------------
+const state = {
+  user: null,        // Firebase Auth user
+  profile: null,     // users/{uid} ದಾಖಲೆ
+  friends: new Set(),// ಸ್ನೇಹಿತರ uid ಗಳು
+  feedPosts: [],
+  feedCategory: "all",
+  feedSearch: "",
+  stories: [],
+  likedPostIds: new Set(),
+};
+
+// ---------------- ಸಹಾಯಕಗಳು ----------------
+const $ = (sel, root = document) => root.querySelector(sel);
+const view = $("#view");
+const CATEGORIES = { kavana: "ಕವನ", kathe: "ಕಥೆ", lekhana: "ಲೇಖನ", photo: "ಫೋಟೋ" };
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+function timeAgo(ts) {
+  if (!ts) return "";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const diff = Date.now() - d.getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "ಈಗಷ್ಟೇ";
+  if (min < 60) return `${min} ನಿಮಿಷಗಳ ಹಿಂದೆ`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} ಗಂಟೆಗಳ ಹಿಂದೆ`;
+  const days = Math.floor(h / 24);
+  if (days < 7) return `${days} ದಿನಗಳ ಹಿಂದೆ`;
+  return d.toLocaleDateString("kn-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function avatarHtml(user, size = 42) {
+  const name = esc(user?.displayName || user?.authorName || "ಕ");
+  const initial = name.replace(/&[^;]+;/g, "")[0] || "ಕ";
+  const photo = user?.photoURL || user?.authorPhoto;
+  if (photo) return `<img class="avatar" style="width:${size}px;height:${size}px" src="${esc(photo)}" alt="">`;
+  return `<span class="avatar-initial" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${esc(initial)}</span>`;
+}
+
+function needsSetup() {
+  if (isFirebaseConfigured) return false;
+  toast("Firebase setup ಬಾಕಿ ಇದೆ — ಕೆಳಗಿನ ಹಂತಗಳನ್ನು ನೋಡಿ");
+  location.hash = "#/";
+  return true;
+}
+
+function requireAuth() {
+  if (!isFirebaseConfigured) return needsSetup();
+  if (!state.user) {
+    toast("ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ");
+    location.hash = "#/login";
+    return false;
+  }
+  if (!state.profile) {
+    toast("ಮೊದಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ");
+    location.hash = "#/setup-profile";
+    return false;
+  }
+  return true;
+}
+
+// ---------------- ಚಿತ್ರ ಸಂಸ್ಕರಣೆ (client-side resize + compress) ----------------
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function processImage(file, maxDim = 1200) {
+  const img = await loadImageFile(file);
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+  URL.revokeObjectURL(img.src);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+}
+
+// ---------------- ಫೋಟೋ ಅಪ್‌ಲೋಡ್ (Cloudinary, unsigned) ----------------
+// Firebase Storage ಗೆ Blaze billing ಬೇಕು (ಹೊಸ Firebase ನಿಯಮ) — ಅದಕ್ಕಾಗಿ
+// ಫೋಟೋಗಳನ್ನು Cloudinary free tier ಗೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗುತ್ತದೆ. Cloudinary
+// ಸಂರಚನೆ ಇಲ್ಲದಿದ್ದರೆ ದೋಷ ಎಸೆಯಲಾಗುತ್ತದೆ; ಕರೆಯುವ ಕಡೆ ಅದನ್ನು ಹಿಡಿದು
+// ಬರಹ/ಕಥೆ/ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಫೋಟೋ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತದೆ.
+async function uploadImage(blob, folder) {
+  if (!isCloudinaryConfigured) throw new Error("cloudinary-not-configured");
+  const fd = new FormData();
+  fd.append("file", blob);
+  fd.append("upload_preset", cloudinaryConfig.uploadPreset);
+  fd.append("folder", folder);
+  let res;
+  try {
+    res = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/image/upload`,
+      { method: "POST", body: fd }
+    );
+  } catch (e) {
+    throw new Error("upload-network-error");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.secure_url) {
+    throw new Error(data?.error?.message || "upload-failed");
+  }
+  return data.secure_url;
+}
+
+// ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾದಾಗ ಸ್ನೇಹಪೂರ್ವಕ ಸಂದೇಶ ತೋರಿಸಿ; ಬರಹವನ್ನು
+// ಫೋಟೋ ಇಲ್ಲದೆ ಪ್ರಕಟಿಸಲು ಕರೆಯುವ ಕಡೆ ಮುಂದುವರಿಯುತ್ತದೆ.
+function handleUploadError(err) {
+  console.error(err);
+  if (err && err.message === "cloudinary-not-configured") {
+    toast("ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು");
+  } else {
+    toast("ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಫೋಟೋ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ");
+  }
+}
+
+// ---------------- ಸ್ನೇಹಿತರ ಸಹಾಯಕಗಳು ----------------
+async function loadFriends() {
+  state.friends = new Set();
+  if (!state.user) return;
+  try {
+    const snap = await getDocs(collection(db, "friends", state.user.uid, "list"));
+    snap.forEach((d) => state.friends.add(d.id));
+  } catch (e) { /* ಪಟ್ಟಿ ಖಾಲಿ ಇರಬಹುದು */ }
+}
+
+function isFriend(uid) { return state.friends.has(uid); }
+
+async function areFriends(a, b) {
+  if (!a || !b || a === b) return a === b;
+  try {
+    const s = await getDoc(doc(db, "friends", a, "list", b));
+    return s.exists();
+  } catch (e) { return false; }
+}
+
+async function canViewProfile(profileUser, viewerUid) {
+  if (!profileUser) return false;
+  if (viewerUid && viewerUid === profileUser.uid) return true;
+  if (profileUser.privacy?.profileVisibility === "public") return true;
+  if (!viewerUid) return false;
+  return areFriends(viewerUid, profileUser.uid);
+}
+
+// ---------------- Router ----------------
+const routes = [
+  { re: /^#\/?$/, fn: renderFeed, nav: "feed" },
+  { re: /^#\/post\/([\w-]+)$/, fn: (m) => renderPost(m[1]), nav: "feed" },
+  { re: /^#\/u\/([a-z0-9_]+)$/, fn: (m) => renderProfileByUsername(m[1]), nav: "profile" },
+  { re: /^#\/profile$/, fn: renderOwnProfile, nav: "profile" },
+  { re: /^#\/friends$/, fn: renderFriends, nav: "friends" },
+  { re: /^#\/settings$/, fn: renderSettings, nav: "profile" },
+  { re: /^#\/create$/, fn: renderCreate, nav: "create" },
+  { re: /^#\/login$/, fn: renderLogin, nav: "" },
+  { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "" },
+];
+
+function setActiveNav(nav) {
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    a.classList.toggle("active", a.dataset.nav === nav);
+  });
+}
+
+async function route() {
+  const hash = location.hash || "#/";
+  for (const r of routes) {
+    const m = hash.match(r.re);
+    if (m) {
+      setActiveNav(r.nav);
+      try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
+      window.scrollTo({ top: 0 });
+      return;
+    }
+  }
+  location.hash = "#/";
+}
+
+function errorCard(msg) {
+  return `<div class="card center"><p>${esc(msg)}</p><a class="btn" href="#/">ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ</a></div>`;
+}
+
+function loadingHtml(text = "ಲೋಡ್ ಆಗುತ್ತಿದೆ...") {
+  return `<div class="card center muted">${esc(text)}</div>`;
+}
+
+// ---------------- Header ----------------
+function renderTopActions() {
+  const el = $("#topActions");
+  if (!isFirebaseConfigured) { el.innerHTML = ""; return; }
+  if (state.user && state.profile) {
+    el.innerHTML = `
+      <a href="#/profile" title="ನನ್ನ ಪ್ರೊಫೈಲ್">${avatarHtml(state.profile, 36).replace('class="avatar"', 'class="top-avatar"').replace('class="avatar-initial"', 'class="top-avatar-initial"')}</a>
+      <button class="btn btn-gold btn-sm" id="logoutBtn">ಲಾಗ್ಔಟ್</button>`;
+    $("#logoutBtn").onclick = async () => {
+      await signOut(auth);
+      toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ");
+      location.hash = "#/";
+    };
+  } else if (state.user) {
+    el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/setup-profile">ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</a>`;
+  } else {
+    el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/login">ಲಾಗಿನ್</a>`;
+  }
+}
+
+// ---------------- Auth state ----------------
+if (isFirebaseConfigured) {
+  onAuthStateChanged(auth, async (user) => {
+    state.user = user;
+    state.profile = null;
+    state.friends = new Set();
+    if (user) {
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists()) {
+          state.profile = { uid: user.uid, ...snap.data() };
+          await loadFriends();
+        }
+      } catch (e) { console.error(e); }
+      if (!state.profile && !location.hash.startsWith("#/setup-profile") && !location.hash.startsWith("#/login")) {
+        location.hash = "#/setup-profile";
+      }
+    }
+    renderTopActions();
+    route();
+  });
+}
+
+window.addEventListener("hashchange", route);
+
+// ============================================================
+// ಮುಖಪುಟ / Setup ಪರದೆ (Firebase config ಇಲ್ಲದಿದ್ದಾಗ)
+// ============================================================
+function renderLanding() {
+  view.innerHTML = `
+    <div class="hero">
+      <div class="logo-big">ಕೋಶ</div>
+      <p class="tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
+      <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
+    </div>
+    <div class="card">
+      <h3>ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?</h3>
+      <ul class="feature-list">
+        <li><b>ಪ್ರೊಫೈಲ್</b> — ನಿಮ್ಮ ಹೆಸರು, ಕಾವ್ಯನಾಮ, ಫೋಟೋ, ಬಯೋ</li>
+        <li><b>ಬರಹಗಳು</b> — ಕವನ, ಕಥೆ, ಲೇಖನ, ಫೋಟೋ ಪ್ರಕಟಿಸಿ</li>
+        <li><b>ಸ್ನೇಹಿತರು</b> — ಸ್ನೇಹಿತರಾಗಿ, ಅವರ ಬರಹಗಳನ್ನು ಓದಿ</li>
+        <li><b>like • ಕಾಮೆಂಟ್ • share</b> — ಬರಹಗಳ ಮೇಲೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ</li>
+        <li><b>ಕಥೆಗಳು</b> — 24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ</li>
+        <li><b>ಗೌಪ್ಯತೆ</b> — ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Firebase setup ಬಾಕಿ ಇದೆ</h3>
+      <p>ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:</p>
+      <ol class="steps">
+        <li><b>Firebase Console</b> (console.firebase.google.com) ನಲ್ಲಿ <b>kosha</b> ಪ್ರಾಜೆಕ್ಟ್ ರಚಿಸಿ.</li>
+        <li><b>Authentication</b> ನಲ್ಲಿ <b>Google</b> ಮತ್ತು <b>Email/Password</b> sign-in enable ಮಾಡಿ.</li>
+        <li><b>Firestore Database</b> ರಚಿಸಿ; <code class="inline">firestore.rules</code> ಪ್ರಕಟಿಸಿ.</li>
+        <li><b>Cloudinary</b> ನಲ್ಲಿ free ಖಾತೆ ರಚಿಸಿ, unsigned upload preset ಮಾಡಿ; <code class="inline">cloudinary-config.js</code> ನಲ್ಲಿ ಮೌಲ್ಯಗಳನ್ನು ಹಾಕಿ.</li>
+        <li>Project settings → Web app ರಚಿಸಿ, config ನಕಲಿಸಿ.</li>
+        <li><code class="inline">firebase-config.js</code> ನಲ್ಲಿ <code class="inline">PASTE_YOUR_...</code> ಮೌಲ್ಯಗಳನ್ನು ಬದಲಿಸಿ.</li>
+      </ol>
+      <p class="muted">ವಿವರವಾದ ಹಂತಗಳು <code class="inline">README.md</code> ನಲ್ಲಿವೆ.</p>
+    </div>`;
+  $("#setupBanner").hidden = false;
+  $("#setupBanner").innerHTML = `ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.`;
+}
+
+// ============================================================
+// ಲಾಗಿನ್ / ಖಾತೆ ರಚನೆ
+// ============================================================
+function renderLogin() {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  if (state.user) { location.hash = state.profile ? "#/" : "#/setup-profile"; return; }
+  view.innerHTML = `
+    <div class="card">
+      <h2>ಲಾಗಿನ್ / ಖಾತೆ ರಚಿಸಿ</h2>
+      <p class="muted">ಕೋಶಕ್ಕೆ ಸೇರಲು Google ಅಥವಾ ಇಮೇಲ್ ಬಳಸಿ.</p>
+      <button class="btn btn-block" id="googleBtn">Google ಮೂಲಕ ಲಾಗಿನ್</button>
+      <hr class="divider">
+      <form id="emailForm">
+        <div class="field"><label for="email">ಇಮೇಲ್</label>
+          <input id="email" type="email" required autocomplete="email" placeholder="ನಿಮ್ಮ ಇಮೇಲ್"></div>
+        <div class="field"><label for="password">ಪಾಸ್‌ವರ್ಡ್</label>
+          <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
+        <p class="error" id="authError" hidden></p>
+        <button class="btn btn-block" type="submit" id="emailSubmit">ಲಾಗಿನ್</button>
+        <p class="center mt"><button type="button" class="read-more" id="toggleMode">ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ</button></p>
+      </form>
+    </div>`;
+  let mode = "login";
+  $("#toggleMode").onclick = () => {
+    mode = mode === "login" ? "signup" : "login";
+    $("#emailSubmit").textContent = mode === "login" ? "ಲಾಗಿನ್" : "ಖಾತೆ ರಚಿಸಿ";
+    $("#toggleMode").textContent = mode === "login" ? "ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ" : "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಲಾಗಿನ್ ಮಾಡಿ";
+    $("#password").autocomplete = mode === "login" ? "current-password" : "new-password";
+  };
+  $("#googleBtn").onclick = async () => {
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      toast("ಸ್ವಾಗತ!");
+    } catch (e) { showAuthError(e); }
+  };
+  $("#emailForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $("#email").value.trim();
+    const password = $("#password").value;
+    const btn = $("#emailSubmit");
+    btn.disabled = true;
+    try {
+      if (mode === "login") await signInWithEmailAndPassword(auth, email, password);
+      else await createUserWithEmailAndPassword(auth, email, password);
+      toast("ಸ್ವಾಗತ!");
+    } catch (err) { showAuthError(err); }
+    btn.disabled = false;
+  };
+  function showAuthError(e) {
+    const el = $("#authError");
+    const map = {
+      "auth/invalid-credential": "ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.",
+      "auth/email-already-in-use": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.",
+      "auth/weak-password": "ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.",
+      "auth/invalid-email": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.",
+      "auth/popup-closed-by-user": "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
+      "auth/network-request-failed": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.",
+    };
+    el.textContent = map[e.code] || "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+    el.hidden = false;
+  }
+}
+
+// ============================================================
+// ಮೊದಲ ಪ್ರೊಫೈಲ್ ರಚನೆ (ಮೊದಲ ಲಾಗಿನ್‌ನಲ್ಲಿ)
+// ============================================================
+async function isUsernameFree(username) {
+  const snap = await getDoc(doc(db, "usernames", username));
+  return !snap.exists();
+}
+
+async function renderProfileSetup() {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  if (!state.user) { location.hash = "#/login"; return; }
+  if (state.profile) { location.hash = "#/"; return; }
+  const name = state.user.displayName || "";
+  view.innerHTML = `
+    <div class="card">
+      <h2>ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</h2>
+      <p class="muted">ಕೋಶಕ್ಕೆ ಸ್ವಾಗತ! ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ವಿವರಗಳನ್ನು ಹಾಕಿ.</p>
+      <form id="setupForm">
+        <div class="field"><label for="displayName">ಹೆಸರು</label>
+          <input id="displayName" required maxlength="60" value="${esc(name)}" placeholder="ನಿಮ್ಮ ಹೆಸರು"></div>
+        <div class="field"><label for="username">ಬಳಕೆದಾರ ಹೆಸರು (ಇಂಗ್ಲಿಷ್, ಅನನ್ಯ)</label>
+          <input id="username" required maxlength="30" pattern="[a-z0-9_]+" placeholder="ಉದಾ: kavi_manjula">
+          <p class="hint">ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ನಂತರ ಬದಲಾಯಿಸಬಹುದು.</p>
+          <p class="error" id="usernameError" hidden></p></div>
+        <div class="field"><label for="penName">ಕಾವ್ಯನಾಮ (ಐಚ್ಛಿಕ)</label>
+          <input id="penName" maxlength="60" placeholder="ಉದಾ: ಅವಿಜ್ಞಾನಿ"></div>
+        <div class="field"><label for="bio">ಪರಿಚಯ (ಐಚ್ಛಿಕ)</label>
+          <textarea id="bio" maxlength="300" style="min-height:80px" placeholder="ನಿಮ್ಮ ಬಗ್ಗೆ ಎರಡು ಸಾಲು..."></textarea></div>
+        <button class="btn btn-block" type="submit" id="saveBtn">ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</button>
+      </form>
+    </div>`;
+  $("#username").addEventListener("input", (e) => {
+    e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  });
+  $("#setupForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const username = $("#username").value.trim().toLowerCase();
+    const errEl = $("#usernameError");
+    if (username.length < 3) { errEl.textContent = "ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."; errEl.hidden = false; return; }
+    const btn = $("#saveBtn");
+    btn.disabled = true;
+    try {
+      if (!(await isUsernameFree(username))) {
+        errEl.textContent = "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+        errEl.hidden = false;
+        btn.disabled = false;
+        return;
+      }
+      const profile = {
+        displayName: $("#displayName").value.trim(),
+        username,
+        penName: $("#penName").value.trim(),
+        bio: $("#bio").value.trim(),
+        photoURL: state.user.photoURL || "",
+        privacy: { profileVisibility: "public", allowComments: "everyone" },
+        createdAt: serverTimestamp(),
+      };
+      const batch = writeBatch(db);
+      batch.set(doc(db, "users", state.user.uid), profile);
+      batch.set(doc(db, "usernames", username), { uid: state.user.uid });
+      await batch.commit();
+      state.profile = { uid: state.user.uid, ...profile };
+      renderTopActions();
+      toast("ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಿದೆ. ಸ್ವಾಗತ!");
+      location.hash = "#/";
+    } catch (err) {
+      console.error(err);
+      toast("ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      btn.disabled = false;
+    }
+  };
+}
+
+// ============================================================
+// Feed + ಕಥೆಗಳು
+// ============================================================
+async function loadFeedPosts() {
+  const q = query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(40));
+  const snap = await getDocs(q);
+  state.feedPosts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (state.user) {
+    state.likedPostIds = new Set();
+    await Promise.all(state.feedPosts.map(async (p) => {
+      try {
+        const s = await getDoc(doc(db, "posts", p.id, "likes", state.user.uid));
+        if (s.exists()) state.likedPostIds.add(p.id);
+      } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+    }));
+  }
+}
+
+async function loadStories() {
+  const q = query(collection(db, "stories"), orderBy("createdAt", "desc"), limit(30));
+  const snap = await getDocs(q);
+  const now = Date.now();
+  state.stories = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((s) => {
+      const exp = s.expiresAt?.toDate ? s.expiresAt.toDate().getTime() : 0;
+      return exp > now;
+    });
+}
+
+function filteredPosts() {
+  let list = state.feedPosts;
+  if (state.feedCategory !== "all") list = list.filter((p) => p.category === state.feedCategory);
+  const q = state.feedSearch.trim().toLowerCase();
+  if (q) {
+    list = list.filter((p) =>
+      (p.title || "").toLowerCase().includes(q) ||
+      (p.content || "").toLowerCase().includes(q) ||
+      (p.authorUsername || "").toLowerCase().includes(q) ||
+      (p.authorName || "").toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function postCardHtml(p) {
+  const liked = state.likedPostIds.has(p.id);
+  const preview = (p.content || "").length > 320 ? (p.content || "").slice(0, 320) + "…" : (p.content || "");
+  return `
+  <article class="card post-card" data-post="${esc(p.id)}">
+    <div class="post-author">
+      ${avatarHtml({ displayName: p.authorName, photoURL: p.authorPhoto })}
+      <div class="who"><b>${esc(p.authorName)}</b><br><span class="uname">@${esc(p.authorUsername || "")} • <span class="post-time">${timeAgo(p.createdAt)}</span></span></div>
+    </div>
+    <span class="cat-badge">${esc(CATEGORIES[p.category] || p.category || "")}</span>
+    <h3 class="post-title">${esc(p.title)}</h3>
+    <div class="post-content ${p.category === "kavana" ? "poem" : ""}">${esc(preview)}</div>
+    ${(p.content || "").length > 320 ? `<button class="read-more" data-open="${esc(p.id)}">ಇನ್ನಷ್ಟು ಓದಿ</button>` : ""}
+    ${p.photoURL ? `<img class="post-photo" src="${esc(p.photoURL)}" alt="" loading="lazy">` : ""}
+    <div class="post-actions">
+      <button class="action-btn ${liked ? "liked" : ""}" data-like="${esc(p.id)}" aria-label="ಇಷ್ಟ">
+        <svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        ${p.likesCount || 0}
+      </button>
+      <button class="action-btn" data-open="${esc(p.id)}" aria-label="ಕಾಮೆಂಟ್">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        ${p.commentsCount || 0}
+      </button>
+      <button class="action-btn" data-share="${esc(p.id)}" aria-label="ಹಂಚಿಕೊಳ್ಳಿ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        ${p.sharesCount || 0}
+      </button>
+    </div>
+  </article>`;
+}
+
+async function renderFeed() {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  view.innerHTML = `
+    <div class="stories-bar" id="storiesBar"></div>
+    <div class="chips" id="chips">
+      ${["all", "kavana", "kathe", "lekhana", "photo"].map((c) =>
+        `<button class="chip ${state.feedCategory === c ? "active" : ""}" data-cat="${c}">${c === "all" ? "ಎಲ್ಲಾ" : CATEGORIES[c]}</button>`).join("")}
+    </div>
+    <input class="search-box" id="feedSearch" type="search" placeholder="ಶೀರ್ಷಿಕೆ, ಬರಹ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರಿನಿಂದ ಹುಡುಕಿ..." value="${esc(state.feedSearch)}">
+    <div id="feedList">${loadingHtml()}</div>`;
+  $("#feedSearch").addEventListener("input", (e) => {
+    state.feedSearch = e.target.value;
+    renderFeedList();
+  });
+  $("#chips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    state.feedCategory = b.dataset.cat;
+    document.querySelectorAll("#chips .chip").forEach((c) => c.classList.toggle("active", c === b));
+    renderFeedList();
+  });
+  $("#feedList").addEventListener("click", onFeedClick);
+  let feedError = false;
+  await Promise.all([loadStories().catch(() => {}), loadFeedPosts().catch((e) => {
+    console.error(e);
+    feedError = true;
+    $("#feedList").innerHTML = `<div class="card center">ಬರಹಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.<br><span class="muted small">Firestore rules ಪ್ರಕಟಿಸಲಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.</span></div>`;
+  })]);
+  renderStoriesBar();
+  if (!feedError) renderFeedList();
+}
+
+function renderStoriesBar() {
+  const bar = $("#storiesBar");
+  if (!bar) return;
+  const mine = state.user ? state.stories.filter((s) => s.authorId === state.user.uid) : [];
+  const others = state.stories.filter((s) => !state.user || s.authorId !== state.user.uid);
+  const ordered = [...mine, ...others];
+  bar.innerHTML = `
+    <button class="story-item" id="addStoryBtn">
+      <span class="story-ring own"><span class="story-initial">+</span></span>
+      <span class="story-name">ನಿಮ್ಮ ಕಥೆ</span>
+    </button>
+    ${ordered.map((s, i) => `
+      <button class="story-item" data-story="${i}">
+        <span class="story-ring">${s.authorPhoto ? `<img src="${esc(s.authorPhoto)}" alt="">` : `<span class="story-initial">${esc((s.authorName || "ಕ")[0])}</span>`}</span>
+        <span class="story-name">${esc(s.authorName)}</span>
+      </button>`).join("")}`;
+  $("#addStoryBtn").onclick = () => { if (requireAuth()) openStoryComposer(); };
+  bar.querySelectorAll("[data-story]").forEach((el) => {
+    el.onclick = () => openStoryViewer(parseInt(el.dataset.story, 10));
+  });
+}
+
+function renderFeedList() {
+  const list = $("#feedList");
+  if (!list) return;
+  const posts = filteredPosts();
+  if (!posts.length) {
+    list.innerHTML = `<div class="card empty">ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.<br>${state.user ? '<a class="btn mt" href="#/create" style="display:inline-block;margin-top:10px">ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ</a>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ</a>'}</div>`;
+    return;
+  }
+  list.innerHTML = posts.map(postCardHtml).join("");
+}
+
+async function onFeedClick(e) {
+  const likeBtn = e.target.closest("[data-like]");
+  if (likeBtn) {
+    e.stopPropagation();
+    await toggleLike(likeBtn.dataset.like);
+    if (!document.querySelector("#feedList")) route(); // feed ನಲ್ಲಿಲ್ಲದಿದ್ದರೆ ಈ ಪುಟವನ್ನು refresh ಮಾಡಿ
+    return;
+  }
+  const shareBtn = e.target.closest("[data-share]");
+  if (shareBtn) { e.stopPropagation(); await sharePost(shareBtn.dataset.share); return; }
+  const openBtn = e.target.closest("[data-open]");
+  if (openBtn) { location.hash = `#/post/${openBtn.dataset.open}`; return; }
+  const card = e.target.closest("[data-post]");
+  if (card) location.hash = `#/post/${card.dataset.post}`;
+}
+
+async function toggleLike(postId) {
+  if (!requireAuth()) return;
+  const likeRef = doc(db, "posts", postId, "likes", state.user.uid);
+  const postRef = doc(db, "posts", postId);
+  try {
+    const snap = await getDoc(likeRef);
+    if (snap.exists()) {
+      await deleteDoc(likeRef);
+      await updateDoc(postRef, { likesCount: increment(-1) });
+      state.likedPostIds.delete(postId);
+    } else {
+      await setDoc(likeRef, { createdAt: serverTimestamp() });
+      await updateDoc(postRef, { likesCount: increment(1) });
+      state.likedPostIds.add(postId);
+    }
+    const p = state.feedPosts.find((x) => x.id === postId);
+    if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (state.likedPostIds.has(postId) ? 1 : -1));
+    renderFeedList();
+  } catch (err) { console.error(err); toast("Like ಮಾಡಲಾಗಲಿಲ್ಲ."); }
+}
+
+async function sharePost(postId) {
+  const p = state.feedPosts.find((x) => x.id === postId);
+  const title = p ? p.title : "ಕೋಶ";
+  const url = `${location.origin}${location.pathname}#/post/${postId}`;
+  const data = { title, text: `${title} — ಕೋಶ`, url };
+  try {
+    if (navigator.share) { await navigator.share(data); }
+    else {
+      await navigator.clipboard.writeText(url);
+      toast("ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ");
+    }
+    if (p) {
+      try { await updateDoc(doc(db, "posts", postId), { sharesCount: increment(1) }); p.sharesCount = (p.sharesCount || 0) + 1; } catch (e) { /* ಎಣಿಕೆ ಐಚ್ಛಿಕ */ }
+    }
+  } catch (err) { /* ಬಳಕೆದಾರರು share ರದ್ದು ಮಾಡಿದರೆ ನಿರ್ಲಕ್ಷಿಸಿ */ }
+}
+
+// ============================================================
+// ಕಥೆಗಳು (Stories) — ರಚನೆ + ವೀಕ್ಷಣೆ
+// ============================================================
+function openStoryComposer() {
+  const root = $("#modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" id="storyBackdrop">
+      <div class="modal-box">
+        <h3>ಹೊಸ ಕಥೆ</h3>
+        <p class="muted small">ಕಥೆ 24 ಗಂಟೆಗಳ ಕಾಲ ಮಾತ್ರ ಇರುತ್ತದೆ.</p>
+        <form id="storyForm">
+          <div class="field"><label for="storyText">ಬರಹ (ಐಚ್ಛಿಕ)</label>
+            <textarea id="storyText" maxlength="500" style="min-height:90px" placeholder="ಒಂದು ಸಾಲು, ಒಂದು ಭಾವ..."></textarea></div>
+          <div class="field"><label for="storyPhoto">ಫೋಟೋ (ಐಚ್ಛಿಕ)</label>
+            <input id="storyPhoto" type="file" accept="image/*"></div>
+          <div class="row">
+            <button class="btn" type="submit" id="storySubmit">ಪ್ರಕಟಿಸಿ</button>
+            <button class="btn btn-ghost" type="button" id="storyCancel">ರದ್ದು</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  $("#storyCancel").onclick = () => { root.innerHTML = ""; };
+  $("#storyBackdrop").addEventListener("click", (e) => { if (e.target.id === "storyBackdrop") root.innerHTML = ""; });
+  $("#storyForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("#storyText").value.trim();
+    const file = $("#storyPhoto").files[0];
+    if (!text && !file) { toast("ಬರಹ ಅಥವಾ ಫೋಟೋ ಹಾಕಿ"); return; }
+    const btn = $("#storySubmit");
+    btn.disabled = true;
+    try {
+      let photoURL = "";
+      if (file) {
+        try {
+          const blob = await processImage(file, 1080);
+          photoURL = await uploadImage(blob, "kosha/stories");
+        } catch (err) { handleUploadError(err); }
+      }
+      const now = Date.now();
+      await addDoc(collection(db, "stories"), {
+        authorId: state.user.uid,
+        authorName: state.profile.displayName,
+        authorPhoto: state.profile.photoURL || "",
+        text,
+        photoURL,
+        createdAt: serverTimestamp(),
+        expiresAt: Timestamp.fromDate(new Date(now + 24 * 60 * 60 * 1000)),
+      });
+      root.innerHTML = "";
+      toast("ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ");
+      await loadStories();
+      renderStoriesBar();
+    } catch (err) { console.error(err); toast("ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ."); btn.disabled = false; }
+  };
+}
+
+let storyTimer = null;
+function openStoryViewer(startIndex) {
+  const list = state.stories;
+  if (!list.length) return;
+  let idx = startIndex;
+  const root = $("#modalRoot");
+  function show() {
+    const s = list[idx];
+    clearTimeout(storyTimer);
+    root.innerHTML = `
+      <div class="modal-backdrop" style="padding:0">
+        <div class="story-viewer">
+          <div class="story-progress">
+            ${list.map((_, i) => `<span class="seg ${i < idx ? "done" : i === idx ? "active" : ""}"><i></i></span>`).join("")}
+          </div>
+          <div class="story-head">
+            ${avatarHtml({ displayName: s.authorName, photoURL: s.authorPhoto }, 36)}
+            <div><b>${esc(s.authorName)}</b><br><span class="small" style="opacity:.8">${timeAgo(s.createdAt)}</span></div>
+          </div>
+          <button class="story-close" id="storyClose" aria-label="ಮುಚ್ಚಿ">✕</button>
+          <div class="story-body">
+            ${s.photoURL ? `<img src="${esc(s.photoURL)}" alt="">` : ""}
+            ${s.text ? `<div class="story-text">${esc(s.text)}</div>` : ""}
+          </div>
+          <div class="story-foot">
+            <button id="storyPrev">← ಹಿಂದಿನದು</button>
+            <button id="storyNext">ಮುಂದಿನದು →</button>
+          </div>
+        </div>
+      </div>`;
+    $("#storyClose").onclick = close;
+    $("#storyPrev").onclick = () => { idx = idx > 0 ? idx - 1 : list.length - 1; show(); };
+    $("#storyNext").onclick = () => { idx + 1 < list.length ? (idx++, show()) : close(); };
+    storyTimer = setTimeout(() => { idx + 1 < list.length ? (idx++, show()) : close(); }, 6000);
+  }
+  function close() { clearTimeout(storyTimer); root.innerHTML = ""; }
+  show();
+}
+
+// ============================================================
+// ಹೊಸ ಬರಹ ರಚಿಸಿ
+// ============================================================
+function renderCreate() {
+  if (!requireAuth()) return;
+  view.innerHTML = `
+    <div class="card">
+      <h2>ಹೊಸ ಬರಹ</h2>
+      <p class="muted">ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.</p>
+      <form id="postForm">
+        <div class="field"><label for="postTitle">ಶೀರ್ಷಿಕೆ</label>
+          <input id="postTitle" required maxlength="120" placeholder="ಬರಹದ ಶೀರ್ಷಿಕೆ"></div>
+        <div class="field"><label for="postCategory">ವರ್ಗ</label>
+          <select id="postCategory">
+            <option value="kavana">ಕವನ</option>
+            <option value="kathe">ಕಥೆ</option>
+            <option value="lekhana">ಲೇಖನ</option>
+            <option value="photo">ಫೋಟೋ</option>
+          </select></div>
+        <div class="field"><label for="postContent">ಬರಹ</label>
+          <textarea id="postContent" required maxlength="20000" placeholder="ಇಲ್ಲಿ ನಿಮ್ಮ ಬರಹವನ್ನು ಬರೆಯಿರಿ..."></textarea></div>
+        <div class="field"><label for="postPhoto">ಫೋಟೋ (ಐಚ್ಛಿಕ)</label>
+          <input id="postPhoto" type="file" accept="image/*">
+          <p class="hint">ಫೋಟೋ 1200px ಗೆ ಚಿಕ್ಕದಾಗಿ, compress ಮಾಡಿ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆ.</p>
+          <img id="photoPreview" class="post-photo" hidden alt=""></div>
+        <button class="btn btn-block" type="submit" id="publishBtn">ಪ್ರಕಟಿಸಿ</button>
+      </form>
+    </div>`;
+  $("#postPhoto").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    const prev = $("#photoPreview");
+    if (f) { prev.src = URL.createObjectURL(f); prev.hidden = false; }
+    else { prev.hidden = true; }
+  });
+  $("#postForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $("#publishBtn");
+    btn.disabled = true;
+    try {
+      const file = $("#postPhoto").files[0];
+      let photoURL = "";
+      if (file) {
+        try {
+          const blob = await processImage(file, 1200);
+          photoURL = await uploadImage(blob, "kosha/posts");
+        } catch (err) { handleUploadError(err); }
+      }
+      const refDoc = await addDoc(collection(db, "posts"), {
+        authorId: state.user.uid,
+        authorName: state.profile.displayName,
+        authorUsername: state.profile.username,
+        authorPhoto: state.profile.photoURL || "",
+        title: $("#postTitle").value.trim(),
+        category: $("#postCategory").value,
+        content: $("#postContent").value.trim(),
+        photoURL,
+        likesCount: 0,
+        commentsCount: 0,
+        sharesCount: 0,
+        createdAt: serverTimestamp(),
+      });
+      toast("ಬರಹ ಪ್ರಕಟಿಸಲಾಗಿದೆ!");
+      location.hash = `#/post/${refDoc.id}`;
+    } catch (err) {
+      console.error(err);
+      toast("ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      btn.disabled = false;
+    }
+  };
+}
+
+// ============================================================
+// ಪೋಸ್ಟ್ ಪುಟ — ಪೂರ್ಣ ಬರಹ, like, ಕಾಮೆಂಟ್, share
+// ============================================================
+async function renderPost(postId) {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  view.innerHTML = loadingHtml();
+  let post;
+  try {
+    const snap = await getDoc(doc(db, "posts", postId));
+    if (!snap.exists()) { view.innerHTML = errorCard("ಈ ಬರಹ ಸಿಗಲಿಲ್ಲ."); return; }
+    post = { id: snap.id, ...snap.data() };
+  } catch (e) { view.innerHTML = errorCard("ಬರಹವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ."); return; }
+
+  // ಲೇಖಕರ ಗೌಪ್ಯತೆ ಸೆಟ್ಟಿಂಗ್ (ಕಾಮೆಂಟ್ ನಿರ್ಬಂಧಕ್ಕಾಗಿ)
+  let authorProfile = null;
+  try {
+    const as = await getDoc(doc(db, "users", post.authorId));
+    if (as.exists()) authorProfile = { uid: post.authorId, ...as.data() };
+  } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+
+  let isLiked = false;
+  if (state.user) {
+    try { isLiked = (await getDoc(doc(db, "posts", postId, "likes", state.user.uid))).exists(); } catch (e) { isLiked = false; }
+  }
+
+  const commentsSnap = await getDocs(query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc"), limit(100))).catch(() => null);
+  const comments = commentsSnap ? commentsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+
+  const viewerIsFriend = state.user ? (state.user.uid === post.authorId || isFriend(post.authorId)) : false;
+  const canComment = !authorProfile || authorProfile.privacy?.allowComments === "everyone" || viewerIsFriend;
+
+  view.innerHTML = `
+    <div class="card">
+      <div class="post-author">
+        <a href="#/u/${esc(post.authorUsername || "")}">${avatarHtml({ displayName: post.authorName, photoURL: post.authorPhoto })}</a>
+        <div class="who"><b><a href="#/u/${esc(post.authorUsername || "")}" style="color:inherit">${esc(post.authorName)}</a></b><br>
+        <span class="uname">@${esc(post.authorUsername || "")} • <span class="post-time">${timeAgo(post.createdAt)}</span></span></div>
+      </div>
+      <span class="cat-badge">${esc(CATEGORIES[post.category] || post.category || "")}</span>
+      <h2 class="post-title" style="font-size:22px">${esc(post.title)}</h2>
+      <div class="post-content ${post.category === "kavana" ? "poem" : ""}">${esc(post.content)}</div>
+      ${post.photoURL ? `<img class="post-photo" src="${esc(post.photoURL)}" alt="">` : ""}
+      <div class="post-actions">
+        <button class="action-btn ${isLiked ? "liked" : ""}" id="likeBtn">
+          <svg viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          <span id="likeCount">${post.likesCount || 0}</span>
+        </button>
+        <button class="action-btn" id="shareBtn2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span id="shareCount">${post.sharesCount || 0}</span>
+        </button>
+        ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--red)">ಅಳಿಸಿ</button>` : ""}
+      </div>
+    </div>
+    <div class="card">
+      <h3>ಕಾಮೆಂಟ್‌ಗಳು (${comments.length})</h3>
+      <div id="commentsList">
+        ${comments.length ? comments.map((c) => `
+          <div class="comment">
+            ${avatarHtml({ displayName: c.authorName }, 34)}
+            <div class="comment-body">
+              <div class="c-head"><b>${esc(c.authorName)}</b> • <span class="post-time">${timeAgo(c.createdAt)}</span></div>
+              <div class="c-text">${esc(c.text)}</div>
+            </div>
+          </div>`).join("") : `<p class="muted">ಇನ್ನೂ ಯಾವ ಕಾಮೆಂಟ್ ಇಲ್ಲ. ಮೊದಲ ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ!</p>`}
+      </div>
+      ${canComment
+        ? `<form class="comment-form" id="commentForm">
+             <input id="commentText" required maxlength="1000" placeholder="ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ..." ${state.user ? "" : "disabled"}>
+             <button class="btn btn-sm" type="submit">ಕಳುಹಿಸಿ</button>
+           </form>`
+        : `<p class="privacy-notice">ಈ ಬರಹದ ಕಾಮೆಂಟ್‌ಗಳು ಲೇಖಕರ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ.</p>`}
+      ${!state.user && canComment ? `<p class="muted small center">ಕಾಮೆಂಟ್ ಮಾಡಲು <a href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>.</p>` : ""}
+    </div>`;
+
+  $("#likeBtn").onclick = async () => {
+    if (!requireAuth()) return;
+    await toggleLike(postId);
+    route();
+  };
+  $("#shareBtn2").onclick = async () => {
+    state.feedPosts = state.feedPosts.some((x) => x.id === postId) ? state.feedPosts : [{ ...post }];
+    await sharePost(postId);
+    $("#shareCount").textContent = (parseInt($("#shareCount").textContent, 10) || 0) + 1;
+  };
+  const delBtn = $("#deletePostBtn");
+  if (delBtn) {
+    delBtn.onclick = async () => {
+      if (!confirm("ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?")) return;
+      try {
+        await deleteDoc(doc(db, "posts", postId));
+        toast("ಬರಹ ಅಳಿಸಲಾಗಿದೆ");
+        location.hash = "#/";
+      } catch (e) { toast("ಅಳಿಸಲಾಗಲಿಲ್ಲ."); }
+    };
+  }
+  const cForm = $("#commentForm");
+  if (cForm) {
+    cForm.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!requireAuth()) return;
+      const text = $("#commentText").value.trim();
+      if (!text) return;
+      try {
+        await addDoc(collection(db, "posts", postId, "comments"), {
+          authorId: state.user.uid,
+          authorName: state.profile.displayName,
+          text,
+          createdAt: serverTimestamp(),
+        });
+        await updateDoc(doc(db, "posts", postId), { commentsCount: increment(1) });
+        toast("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಿದೆ");
+        route();
+      } catch (err) { console.error(err); toast("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ."); }
+    };
+  }
+}
+
+// ============================================================
+// ಪ್ರೊಫೈಲ್
+// ============================================================
+async function renderProfileByUsername(username) {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  view.innerHTML = loadingHtml();
+  try {
+    const snap = await getDoc(doc(db, "usernames", username.toLowerCase()));
+    if (!snap.exists()) { view.innerHTML = errorCard("ಈ ಬಳಕೆದಾರರು ಸಿಗಲಿಲ್ಲ."); return; }
+    await renderProfile(snap.data().uid, username);
+  } catch (e) { view.innerHTML = errorCard("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ."); }
+}
+
+async function renderOwnProfile() {
+  if (!requireAuth()) return;
+  await renderProfile(state.user.uid, state.profile.username);
+}
+
+async function renderProfile(uid, usernameHint = "") {
+  view.innerHTML = loadingHtml();
+  let userDoc = null;
+  try {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (snap.exists()) userDoc = { uid, ...snap.data() };
+  } catch (e) {
+    // ಗೌಪ್ಯತೆ ನಿಯಮದಿಂದ ಓದಲು ಆಗದಿದ್ದರೆ ಸೀಮಿತ ನೋಟ ತೋರಿಸಿ
+    view.innerHTML = `
+      <div class="card center">
+        <div class="profile-head">
+          <span class="avatar-initial" style="width:92px;height:92px;font-size:38px">${esc((usernameHint || "ಕ")[0])}</span>
+          <h2>@${esc(usernameHint)}</h2>
+        </div>
+        <p class="privacy-notice">ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.</p>
+        <a class="btn" href="#/friends">ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ</a>
+      </div>`;
+    return;
+  }
+  if (!userDoc) { view.innerHTML = errorCard("ಈ ಪ್ರೊಫೈಲ್ ಸಿಗಲಿಲ್ಲ."); return; }
+
+  const isOwner = state.user?.uid === uid;
+  const viewerUid = state.user?.uid || null;
+  const visible = await canViewProfile(userDoc, viewerUid);
+
+  if (!visible) {
+    view.innerHTML = `
+      <div class="card center">
+        <div class="profile-head">
+          ${avatarHtml(userDoc, 92)}
+          <h2>${esc(userDoc.displayName)}</h2>
+          <div class="uname muted">@${esc(userDoc.username)}</div>
+        </div>
+        <p class="privacy-notice">ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.</p>
+        ${state.user && !isOwner ? `<button class="btn" id="reqBtn">ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ</button>` : ""}
+        ${!state.user ? `<a class="btn" href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>` : ""}
+      </div>`;
+    const rb = $("#reqBtn");
+    if (rb) rb.onclick = () => sendFriendRequest(uid, userDoc);
+    return;
+  }
+
+  // ಬರಹಗಳ ಎಣಿಕೆ + ಪಟ್ಟಿ
+  let posts = [];
+  try {
+    const qs = await getDocs(query(collection(db, "posts"), where("authorId", "==", uid), limit(50)));
+    posts = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
+    posts.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+
+  // ಸ್ನೇಹಿತರ ಎಣಿಕೆ (ಸಾಧ್ಯವಾದರೆ)
+  let friendsCount = null;
+  try {
+    const fs = await getDocs(collection(db, "friends", uid, "list"));
+    friendsCount = fs.size;
+  } catch (e) { friendsCount = isOwner ? state.friends.size : null; }
+
+  view.innerHTML = `
+    <div class="card">
+      <div class="profile-head">
+        ${avatarHtml(userDoc, 92)}
+        <h2>${esc(userDoc.displayName)}</h2>
+        ${userDoc.penName ? `<div class="pen-name">ಕಾವ್ಯನಾಮ: ${esc(userDoc.penName)}</div>` : ""}
+        <div class="uname muted">@${esc(userDoc.username)}</div>
+        ${userDoc.bio ? `<p>${esc(userDoc.bio)}</p>` : ""}
+      </div>
+      <div class="profile-stats">
+        <div class="stat"><b>${posts.length}</b><span>ಬರಹಗಳು</span></div>
+        ${friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>ಸ್ನೇಹಿತರು</span></div>` : ""}
+      </div>
+      <div class="center" id="profileActions"></div>
+    </div>
+    <h3 class="section-title">${esc(userDoc.displayName)} ಅವರ ಬರಹಗಳು</h3>
+    <div id="profilePosts">
+      ${posts.length ? posts.map(postCardHtml).join("") : `<div class="card empty">ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.</div>`}
+    </div>`;
+
+  const actions = $("#profileActions");
+  if (isOwner) {
+    actions.innerHTML = `
+      <a class="btn btn-outline btn-sm" href="#/settings">ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ</a>
+      <a class="btn btn-ghost btn-sm" href="#/friends">ನನ್ನ ಸ್ನೇಹಿತರು</a>`;
+  } else if (state.user) {
+    await renderFriendAction(actions, uid, userDoc);
+  }
+  $("#profilePosts").addEventListener("click", onFeedClick);
+}
+
+async function renderFriendAction(container, uid, userDoc) {
+  if (isFriend(uid)) {
+    container.innerHTML = `
+      <span class="btn btn-ghost btn-sm" style="cursor:default">✓ ಸ್ನೇಹಿತರು</span>
+      <button class="btn btn-outline btn-sm" id="removeFriendBtn">ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಿರಿ</button>`;
+    $("#removeFriendBtn").onclick = async () => {
+      if (!confirm("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?")) return;
+      try {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, "friends", state.user.uid, "list", uid));
+        batch.delete(doc(db, "friends", uid, "list", state.user.uid));
+        await batch.commit();
+        state.friends.delete(uid);
+        toast("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ");
+        route();
+      } catch (e) { toast("ತೆಗೆಯಲಾಗಲಿಲ್ಲ."); }
+    };
+    return;
+  }
+  // ಒಳಬರುವ ವಿನಂತಿ ಇದೆಯೇ?
+  const incoming = await getDoc(doc(db, "friendRequests", state.user.uid, "requests", uid)).catch(() => null);
+  if (incoming?.exists() && incoming.data().status === "pending") {
+    container.innerHTML = `<button class="btn btn-sm" id="acceptBtn">ಸ್ನೇಹಿತರ ವಿನಂತಿ ಸ್ವೀಕರಿಸಿ</button>`;
+    $("#acceptBtn").onclick = () => acceptFriendRequest(uid, userDoc);
+    return;
+  }
+  const outgoing = await getDoc(doc(db, "friendRequests", uid, "requests", state.user.uid)).catch(() => null);
+  if (outgoing?.exists() && outgoing.data().status === "pending") {
+    container.innerHTML = `
+      <span class="btn btn-ghost btn-sm" style="cursor:default">ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ</span>
+      <button class="btn btn-outline btn-sm" id="cancelReqBtn">ವಿನಂತಿ ರದ್ದು ಮಾಡಿ</button>`;
+    $("#cancelReqBtn").onclick = async () => {
+      await deleteDoc(doc(db, "friendRequests", uid, "requests", state.user.uid)).catch(() => {});
+      toast("ವಿನಂತಿ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ");
+      route();
+    };
+    return;
+  }
+  container.innerHTML = `<button class="btn btn-sm" id="sendReqBtn">ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ</button>`;
+  $("#sendReqBtn").onclick = () => sendFriendRequest(uid, userDoc);
+}
+
+async function sendFriendRequest(toUid, toUser) {
+  if (!requireAuth()) return;
+  try {
+    await setDoc(doc(db, "friendRequests", toUid, "requests", state.user.uid), {
+      fromName: state.profile.displayName,
+      fromUsername: state.profile.username,
+      status: "pending",
+      createdAt: serverTimestamp(),
+    });
+    toast("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ");
+    route();
+  } catch (e) { console.error(e); toast("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ."); }
+}
+
+async function acceptFriendRequest(fromUid, fromUser) {
+  if (!requireAuth()) return;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "friends", state.user.uid, "list", fromUid), {
+      friendName: fromUser.fromName || fromUser.displayName || "",
+      friendUsername: fromUser.fromUsername || fromUser.username || "",
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(db, "friends", fromUid, "list", state.user.uid), {
+      friendName: state.profile.displayName,
+      friendUsername: state.profile.username,
+      createdAt: serverTimestamp(),
+    });
+    batch.update(doc(db, "friendRequests", state.user.uid, "requests", fromUid), { status: "accepted" });
+    await batch.commit();
+    state.friends.add(fromUid);
+    toast("ಸ್ನೇಹಿತರಾದಿರಿ!");
+    route();
+  } catch (e) { console.error(e); toast("ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ."); }
+}
+
+// ============================================================
+// ಸೆಟ್ಟಿಂಗ್‌ಗಳು (ಪ್ರೊಫೈಲ್ ಒಳಗೆ)
+// ============================================================
+async function renderSettings() {
+  if (!requireAuth()) return;
+  const p = state.profile;
+  const isEmailUser = state.user.providerData.some((x) => x.providerId === "password");
+  view.innerHTML = `
+    <div class="card">
+      <h2>ಪ್ರೊಫೈಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</h2>
+      <form id="settingsForm">
+        <div class="field"><label>ಪ್ರೊಫೈಲ್ ಫೋಟೋ</label>
+          <div class="row">${avatarHtml(p, 56)}<input id="avatarFile" type="file" accept="image/*"></div>
+          <p class="hint">ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.</p></div>
+        <div class="field"><label for="setDisplayName">ಹೆಸರು</label>
+          <input id="setDisplayName" required maxlength="60" value="${esc(p.displayName)}"></div>
+        <div class="field"><label for="setUsername">ಬಳಕೆದಾರ ಹೆಸರು</label>
+          <input id="setUsername" required maxlength="30" value="${esc(p.username)}">
+          <p class="hint">ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ಬದಲಾಯಿಸಿದರೆ ಹಳೆಯ ಲಿಂಕ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.</p>
+          <p class="error" id="setUsernameError" hidden></p></div>
+        <div class="field"><label for="setPenName">ಕಾವ್ಯನಾಮ</label>
+          <input id="setPenName" maxlength="60" value="${esc(p.penName || "")}"></div>
+        <div class="field"><label for="setBio">ಪರಿಚಯ</label>
+          <textarea id="setBio" maxlength="300" style="min-height:80px">${esc(p.bio || "")}</textarea></div>
+        <div class="field"><label for="setVisibility">ಪ್ರೊಫೈಲ್ ಗೋಚರತೆ</label>
+          <select id="setVisibility">
+            <option value="public" ${p.privacy?.profileVisibility !== "friends" ? "selected" : ""}>ಸಾರ್ವಜನಿಕ — ಎಲ್ಲರೂ ನೋಡಬಹುದು</option>
+            <option value="friends" ${p.privacy?.profileVisibility === "friends" ? "selected" : ""}>ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ</option>
+          </select></div>
+        <div class="field"><label for="setComments">ಕಾಮೆಂಟ್‌ಗಳು</label>
+          <select id="setComments">
+            <option value="everyone" ${p.privacy?.allowComments !== "friends" ? "selected" : ""}>ಎಲ್ಲರೂ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು</option>
+            <option value="friends" ${p.privacy?.allowComments === "friends" ? "selected" : ""}>ಸ್ನೇಹಿತರು ಮಾತ್ರ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು</option>
+          </select></div>
+        <button class="btn btn-block" type="submit" id="saveSettingsBtn">ಉಳಿಸಿ</button>
+      </form>
+    </div>
+    ${isEmailUser ? `
+    <div class="card">
+      <h3>ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ</h3>
+      <form id="passwordForm">
+        <div class="field"><label for="newPassword">ಹೊಸ ಪಾಸ್‌ವರ್ಡ್</label>
+          <input id="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
+        <button class="btn btn-outline btn-block" type="submit" id="pwBtn">ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ</button>
+        <p class="hint">ಇತ್ತೀಚೆಗೆ ಲಾಗಿನ್ ಮಾಡಿಲ್ಲದಿದ್ದರೆ, ಮೊದಲು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಬೇಕಾಗಬಹುದು.</p>
+      </form>
+    </div>` : `
+    <div class="card">
+      <h3>ಪಾಸ್‌ವರ್ಡ್</h3>
+      <p class="muted">ನೀವು Google ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡುತ್ತೀರಿ — ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾವಣೆ Google ಖಾತೆಯಲ್ಲಿ ಮಾಡಬೇಕು.</p>
+    </div>`}
+    <div class="card center">
+      <button class="btn btn-ghost" id="logoutBtn2">ಲಾಗ್ಔಟ್</button>
+    </div>`;
+  $("#setUsername").addEventListener("input", (e) => {
+    e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  });
+  $("#logoutBtn2").onclick = async () => { await signOut(auth); toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ"); location.hash = "#/"; };
+  $("#settingsForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const newUsername = $("#setUsername").value.trim().toLowerCase();
+    const errEl = $("#setUsernameError");
+    if (newUsername.length < 3) { errEl.textContent = "ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."; errEl.hidden = false; return; }
+    const btn = $("#saveSettingsBtn");
+    btn.disabled = true;
+    try {
+      const oldUsername = p.username;
+      let photoURL = p.photoURL || "";
+      const file = $("#avatarFile").files[0];
+      if (file) {
+        try {
+          const blob = await processImage(file, 600);
+          photoURL = await uploadImage(blob, "kosha/avatars");
+        } catch (err) { handleUploadError(err); }
+      }
+      const updated = {
+        displayName: $("#setDisplayName").value.trim(),
+        username: newUsername,
+        penName: $("#setPenName").value.trim(),
+        bio: $("#setBio").value.trim(),
+        photoURL,
+        privacy: {
+          profileVisibility: $("#setVisibility").value,
+          allowComments: $("#setComments").value,
+        },
+      };
+      if (newUsername !== oldUsername) {
+        if (!(await isUsernameFree(newUsername))) {
+          errEl.textContent = "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+          errEl.hidden = false;
+          btn.disabled = false;
+          return;
+        }
+        const batch = writeBatch(db);
+        batch.update(doc(db, "users", state.user.uid), updated);
+        batch.delete(doc(db, "usernames", oldUsername));
+        batch.set(doc(db, "usernames", newUsername), { uid: state.user.uid });
+        await batch.commit();
+      } else {
+        await updateDoc(doc(db, "users", state.user.uid), updated);
+      }
+      state.profile = { ...state.profile, ...updated };
+      // ಇತ್ತೀಚಿನ ಬರಹಗಳಲ್ಲಿ ಲೇಖಕರ ಹೆಸರು/ಫೋಟೋ ನವೀಕರಿಸಿ (best-effort)
+      try {
+        const qs = await getDocs(query(collection(db, "posts"), where("authorId", "==", state.user.uid), limit(50)));
+        await Promise.all(qs.docs.map((d) => updateDoc(d.ref, {
+          authorName: updated.displayName,
+          authorUsername: newUsername,
+          authorPhoto: photoURL,
+        })));
+      } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+      renderTopActions();
+      toast("ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಉಳಿಸಲಾಗಿದೆ");
+      location.hash = "#/profile";
+    } catch (err) {
+      console.error(err);
+      toast("ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      btn.disabled = false;
+    }
+  };
+  const pwForm = $("#passwordForm");
+  if (pwForm) {
+    pwForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const pw = $("#newPassword").value;
+      const btn = $("#pwBtn");
+      btn.disabled = true;
+      try {
+        await updatePassword(state.user, pw);
+        toast("ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ");
+        $("#newPassword").value = "";
+      } catch (err) {
+        if (err.code === "auth/requires-recent-login") {
+          toast("ಮೊದಲು ಲಾಗ್ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ");
+        } else {
+          toast("ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ.");
+        }
+      }
+      btn.disabled = false;
+    };
+  }
+}
+
+// ============================================================
+// ಸ್ನೇಹಿತರು
+// ============================================================
+async function renderFriends() {
+  if (!requireAuth()) return;
+  view.innerHTML = `
+    <div class="card">
+      <h2>ಸ್ನೇಹಿತರು</h2>
+      <div class="field"><label for="userSearch">ಬಳಕೆದಾರರನ್ನು ಹುಡುಕಿ</label>
+        <input id="userSearch" type="search" placeholder="@ಬಳಕೆದಾರ ಹೆಸರು ಅಥವಾ ಹೆಸರು..." autocomplete="off">
+        <p class="hint">ಬಳಕೆದಾರ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಿ.</p></div>
+      <div id="searchResults"></div>
+    </div>
+    <div class="card">
+      <h3>ಬಂದಿರುವ ವಿನಂತಿಗಳು</h3>
+      <div id="incomingList">${loadingHtml("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")}</div>
+    </div>
+    <div class="card">
+      <h3>ನನ್ನ ಸ್ನೇಹಿತರು</h3>
+      <div id="friendsList">${loadingHtml("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")}</div>
+    </div>`;
+
+  $("#userSearch").addEventListener("input", async (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const box = $("#searchResults");
+    if (q.length < 2) { box.innerHTML = ""; return; }
+    box.innerHTML = `<p class="muted">ಹುಡುಕುತ್ತಿದೆ...</p>`;
+    try {
+      const byUsername = await getDocs(query(collection(db, "users"), orderBy("username"), startAt(q), endAt(q + ""), limit(10)));
+      const byName = await getDocs(query(collection(db, "users"), orderBy("displayName"), startAt(q), endAt(q + ""), limit(10)));
+      const seen = new Map();
+      [...byUsername.docs, ...byName.docs].forEach((d) => {
+        if (d.id !== state.user.uid) seen.set(d.id, { uid: d.id, ...d.data() });
+      });
+      const results = [...seen.values()];
+      box.innerHTML = results.length ? results.map((u) => `
+        <div class="user-row">
+          ${avatarHtml(u, 40)}
+          <div class="who"><b>${esc(u.displayName)}</b><br><span class="muted small">@${esc(u.username)}${u.penName ? ` • ${esc(u.penName)}` : ""}</span></div>
+          <a class="btn btn-outline btn-sm" href="#/u/${esc(u.username)}">ನೋಡಿ</a>
+        </div>`).join("") : `<p class="muted">ಯಾರೂ ಸಿಗಲಿಲ್ಲ.</p>`;
+    } catch (err) { box.innerHTML = `<p class="muted">ಹುಡುಕಲಾಗಲಿಲ್ಲ.</p>`; }
+  });
+
+  // ಒಳಬರುವ ವಿನಂತಿಗಳು
+  try {
+    const qs = await getDocs(query(collection(db, "friendRequests", state.user.uid, "requests"), where("status", "==", "pending"), orderBy("createdAt", "desc")));
+    const reqs = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
+    $("#incomingList").innerHTML = reqs.length ? reqs.map((r) => `
+      <div class="request-row">
+        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((r.fromName || "ಕ")[0])}</span>
+        <div class="who"><b>${esc(r.fromName)}</b><br><span class="muted small">@${esc(r.fromUsername || "")}</span></div>
+        <button class="btn btn-sm" data-accept="${esc(r.id)}">ಸ್ವೀಕರಿಸಿ</button>
+        <button class="btn btn-ghost btn-sm" data-reject="${esc(r.id)}">ತಿರಸ್ಕರಿಸಿ</button>
+      </div>`).join("") : `<p class="muted">ಯಾವ ವಿನಂತಿಯೂ ಇಲ್ಲ.</p>`;
+    $("#incomingList").querySelectorAll("[data-accept]").forEach((b) => {
+      b.onclick = async () => {
+        const r = reqs.find((x) => x.id === b.dataset.accept);
+        await acceptFriendRequest(r.id, { fromName: r.fromName, fromUsername: r.fromUsername });
+      };
+    });
+    $("#incomingList").querySelectorAll("[data-reject]").forEach((b) => {
+      b.onclick = async () => {
+        await deleteDoc(doc(db, "friendRequests", state.user.uid, "requests", b.dataset.reject));
+        toast("ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ");
+        route();
+      };
+    });
+  } catch (e) { $("#incomingList").innerHTML = `<p class="muted">ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`; }
+
+  // ಸ್ನೇಹಿತರ ಪಟ್ಟಿ
+  try {
+    const qs = await getDocs(collection(db, "friends", state.user.uid, "list"));
+    const list = qs.docs.map((d) => ({ uid: d.id, ...d.data() }));
+    $("#friendsList").innerHTML = list.length ? list.map((f) => `
+      <div class="friend-row">
+        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((f.friendName || "ಕ")[0])}</span>
+        <div class="who"><b>${esc(f.friendName)}</b><br><span class="muted small">@${esc(f.friendUsername || "")}</span></div>
+        <a class="btn btn-outline btn-sm" href="#/u/${esc(f.friendUsername || "")}">ನೋಡಿ</a>
+        <button class="btn btn-ghost btn-sm" data-remove="${esc(f.uid)}">ತೆಗೆಯಿರಿ</button>
+      </div>`).join("") : `<p class="muted">ಇನ್ನೂ ಸ್ನೇಹಿತರಿಲ್ಲ. ಮೇಲಿನ ಹುಡುಕಾಟದಿಂದ ಸ್ನೇಹಿತರಾಗಿ!</p>`;
+    $("#friendsList").querySelectorAll("[data-remove]").forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?")) return;
+        const batch = writeBatch(db);
+        batch.delete(doc(db, "friends", state.user.uid, "list", b.dataset.remove));
+        batch.delete(doc(db, "friends", b.dataset.remove, "list", state.user.uid));
+        await batch.commit();
+        state.friends.delete(b.dataset.remove);
+        toast("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ");
+        route();
+      };
+    });
+  } catch (e) { $("#friendsList").innerHTML = `<p class="muted">ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`; }
+}
+
+// ============================================================
+// Boot
+// ============================================================
+if (!isFirebaseConfigured) {
+  const banner = $("#setupBanner");
+  banner.hidden = false;
+  banner.innerHTML = `ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.`;
+  renderTopActions();
+  route();
+} else {
+  view.innerHTML = loadingHtml();
+  // onAuthStateChanged (ಮೇಲೆ) ಮೊದಲ route() ಅನ್ನು ಕರೆಯುತ್ತದೆ.
+}

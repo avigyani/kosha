@@ -1,0 +1,119 @@
+rules_version = '2';
+
+// ಕೋಶ — Firestore ಭದ್ರತಾ ನಿಯಮಗಳು (Security Rules)
+// ------------------------------------------------------------
+// ಬಳಕೆ: Firebase Console → Firestore Database → Rules →
+// ಈ ಕಡತದ ವಿಷಯವನ್ನು ಅಂಟಿಸಿ → Publish.
+//
+// ಸಂಕ್ಷಿಪ್ತ ನೀತಿ:
+//  • ಪ್ರೊಫೈಲ್: ಮಾಲೀಕರು ಓದಬಹುದು/ಬರೆಯಬಹುದು; ಸಾರ್ವಜನಿಕ ಪ್ರೊಫೈಲ್
+//    ಎಲ್ಲರೂ ಓದಬಹುದು; ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಇರುವ ಪ್ರೊಫೈಲ್ ಅನ್ನು
+//    ಸ್ನೇಹಿತರು ಮಾತ್ರ ಓದಬಹುದು.
+//  • usernames: ಬಳಕೆದಾರ ಹೆಸರಿನ ಅನನ್ಯತೆಗಾಗಿ ನಕ್ಷೆ; ಎಲ್ಲರೂ ಓದಬಹುದು,
+//    ತಮ್ಮದೇ ಹೆಸರನ್ನು ಮಾತ್ರ ಬರೆಯಬಹುದು.
+//  • ಪೋಸ್ಟ್‌ಗಳು: ಎಲ್ಲರೂ ಓದಬಹುದು; ತಮ್ಮದೇ ಪೋಸ್ಟ್ ರಚಿಸಬಹುದು/
+//    ಸಂಪಾದಿಸಬಹುದು/ಅಳಿಸಬಹುದು; ಬೇರೆಯವರು like/comment/share
+//    ಎಣಿಕೆಗಳನ್ನು ಮಾತ್ರ ಹೆಚ್ಚಿಸಬಹುದು.
+//  • ಕಾಮೆಂಟ್‌ಗಳು: ಲಾಗಿನ್ ಆದವರು ಬರೆಯಬಹುದು; ಕಾಮೆಂಟ್ ಬರೆದವರು ಅಥವಾ
+//    ಪೋಸ್ಟ್ ಮಾಲೀಕರು ಅಳಿಸಬಹುದು.
+//  • ಸ್ನೇಹಿತರ ವಿನಂತಿ/ಪಟ್ಟಿ: ಸಂಬಂಧಪಟ್ಟ ಇಬ್ಬರಿಗೆ ಮಾತ್ರ ಗೋಚರ.
+//  • ಕಥೆಗಳು (stories): ಎಲ್ಲರೂ ಓದಬಹುದು; ತಮ್ಮದೇ ಕಥೆಯನ್ನು
+//    ರಚಿಸಬಹುದು/ಅಳಿಸಬಹುದು. (24 ಗಂಟೆ ಅವಧಿ ಮುಗಿದ ಕಥೆಗಳನ್ನು
+//    ಆ್ಯಪ್‌ನಲ್ಲೇ ತೋರಿಸುವುದಿಲ್ಲ.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isFriend(userId) {
+      return isSignedIn() && exists(
+        /databases/$(database)/documents/friends/$(request.auth.uid)/list/$(userId)
+      );
+    }
+    function canSeeProfile(userId) {
+      let data = get(/databases/$(database)/documents/users/$(userId)).data;
+      return data.privacy.profileVisibility == 'public'
+        || isOwner(userId)
+        || isFriend(userId);
+    }
+
+    // ---- ಬಳಕೆದಾರರ ಪ್ರೊಫೈಲ್‌ಗಳು ----
+    match /users/{userId} {
+      allow read: if isOwner(userId) || canSeeProfile(userId);
+      allow create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // ---- ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ (ಅನನ್ಯತೆ) ----
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isSignedIn()
+        && (request.resource.data.uid == request.auth.uid
+          || resource.data.uid == request.auth.uid);
+      allow delete: if isSignedIn()
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // ---- ಪೋಸ್ಟ್‌ಗಳು ----
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.authorId == request.auth.uid
+        || request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['likesCount', 'commentsCount', 'sharesCount'])
+      );
+      allow delete: if isSignedIn()
+        && resource.data.authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && request.resource.data.authorId == request.auth.uid;
+        allow delete: if isSignedIn() && (
+          resource.data.authorId == request.auth.uid
+          || get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
+        );
+      }
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, delete: if isSignedIn() && uid == request.auth.uid;
+      }
+    }
+
+    // ---- ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳು ----
+    match /friendRequests/{toUid}/requests/{fromUid} {
+      allow read: if isOwner(toUid) || isOwner(fromUid);
+      allow create: if isSignedIn()
+        && fromUid == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if isOwner(toUid);
+      allow delete: if isOwner(toUid) || isOwner(fromUid);
+    }
+
+    // ---- ಸ್ನೇಹಿತರ ಪಟ್ಟಿ ----
+    // ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸುವಾಗ ಇಬ್ಬರ ಪಟ್ಟಿಯಲ್ಲೂ ದಾಖಲೆ ರಚಿಸಲಾಗುತ್ತದೆ,
+    // ತೆಗೆಯುವಾಗ ಇಬ್ಬರ ಪಟ್ಟಿಯಿಂದಲೂ ಅಳಿಸಲಾಗುತ್ತದೆ — ಆದ್ದರಿಂದ
+    // ಇಬ್ಬರಿಗೂ create/delete ಅನುಮತಿ ಇದೆ (ಆ್ಯಪ್ ತರ್ಕವೇ ಇದನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ).
+    match /friends/{uid}/list/{friendUid} {
+      allow read: if isOwner(uid) || isOwner(friendUid);
+      allow create, delete: if isOwner(uid) || isOwner(friendUid);
+    }
+
+    // ---- ಕಥೆಗಳು (24 ಗಂಟೆ) ----
+    match /stories/{storyId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.authorId == request.auth.uid;
+    }
+  }
+}

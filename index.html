@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ಕೋಶ — ಕನ್ನಡ ಸಾಹಿತ್ಯ ಸಮುದಾಯ</title>
+<meta name="description" content="ಕೋಶ — ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ. ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ, ಹಂಚಿಕೊಳ್ಳಿ, ಸ್ನೇಹಿತರಾಗಿ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700&family=Tiro+Kannada:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#/">ಕೋಶ <span>ಕನ್ನಡ ಸಾಹಿತ್ಯ</span></a>
+  <nav class="desktop-nav" id="desktopNav">
+    <a href="#/" data-nav="feed">ಮುಖಪುಟ</a>
+    <a href="#/create" data-nav="create">ಬರೆಯಿರಿ</a>
+    <a href="#/friends" data-nav="friends">ಸ್ನೇಹಿತರು</a>
+    <a href="#/profile" data-nav="profile">ಪ್ರೊಫೈಲ್</a>
+  </nav>
+  <div class="top-actions" id="topActions"></div>
+</header>
+
+<div id="setupBanner" class="setup-banner" hidden></div>
+
+<main id="view" class="view" aria-live="polite">
+  <!-- ಕೆಳಗಿನ ವಿಷಯವು app.js ಲೋಡ್ ಆಗುವ ಮೊದಲೇ (ಅಥವಾ Firebase CDN ತಲುಪದಿದ್ದರೂ) ಕಾಣಿಸುತ್ತದೆ.
+       app.js ಲೋಡ್ ಆದ ನಂತರ ಇದನ್ನು ಕ್ರಿಯಾತ್ಮಕ ವಿಷಯದಿಂದ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ. -->
+  <div class="hero">
+    <div class="logo-big">ಕೋಶ</div>
+    <p class="tagline">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
+    <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
+  </div>
+  <div class="card">
+    <h3>ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?</h3>
+    <ul class="feature-list">
+      <li><b>ಪ್ರೊಫೈಲ್</b> — ನಿಮ್ಮ ಹೆಸರು, ಕಾವ್ಯನಾಮ, ಫೋಟೋ, ಬಯೋ</li>
+      <li><b>ಬರಹಗಳು</b> — ಕವನ, ಕಥೆ, ಲೇಖನ, ಫೋಟೋ ಪ್ರಕಟಿಸಿ</li>
+      <li><b>ಸ್ನೇಹಿತರು</b> — ಸ್ನೇಹಿತರಾಗಿ, ಅವರ ಬರಹಗಳನ್ನು ಓದಿ</li>
+      <li><b>like • ಕಾಮೆಂಟ್ • share</b> — ಬರಹಗಳ ಮೇಲೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ</li>
+      <li><b>ಕಥೆಗಳು</b> — 24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ</li>
+      <li><b>ಗೌಪ್ಯತೆ</b> — ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Firebase setup ಬಾಕಿ ಇದೆ</h3>
+    <p>ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:</p>
+    <ol class="steps">
+      <li><b>Firebase Console</b> (console.firebase.google.com) ನಲ್ಲಿ <b>kosha</b> ಪ್ರಾಜೆಕ್ಟ್ ರಚಿಸಿ.</li>
+      <li><b>Authentication</b> ನಲ್ಲಿ <b>Google</b> ಮತ್ತು <b>Email/Password</b> sign-in enable ಮಾಡಿ.</li>
+      <li><b>Firestore Database</b> ರಚಿಸಿ; <code class="inline">firestore.rules</code> ಪ್ರಕಟಿಸಿ.</li>
+      <li><b>Cloudinary</b> ನಲ್ಲಿ free ಖಾತೆ + unsigned upload preset ರಚಿಸಿ; <code class="inline">cloudinary-config.js</code> ನಲ್ಲಿ ಮೌಲ್ಯಗಳನ್ನು ಹಾಕಿ.</li>
+      <li>Project settings → Web app ರಚಿಸಿ, config ನಕಲಿಸಿ.</li>
+      <li><code class="inline">firebase-config.js</code> ನಲ್ಲಿ <code class="inline">PASTE_YOUR_...</code> ಮೌಲ್ಯಗಳನ್ನು ಬದಲಿಸಿ.</li>
+    </ol>
+    <p class="muted">ವಿವರವಾದ ಹಂತಗಳು <code class="inline">README.md</code> ನಲ್ಲಿವೆ.</p>
+  </div>
+</main>
+
+<nav class="bottomnav" id="bottomNav" aria-label="ಮುಖ್ಯ ಸಂಚರಣೆ">
+  <a href="#/" data-nav="feed">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+    ಮುಖಪುಟ
+  </a>
+  <a href="#/create" data-nav="create">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    ಬರೆಯಿರಿ
+  </a>
+  <a href="#/friends" data-nav="friends">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M15.5 3.13a4 4 0 0 1 0 7.75"/></svg>
+    ಸ್ನೇಹಿತರು
+  </a>
+  <a href="#/profile" data-nav="profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    ಪ್ರೊಫೈಲ್
+  </a>
+</nav>
+
+<div id="modalRoot"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
