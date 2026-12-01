@@ -51,7 +51,7 @@ function authErrorText(e) {
     "auth/invalid-email": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.",
     "auth/popup-closed-by-user": "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
     "auth/popup-blocked": "Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-    "auth/unauthorized-domain": "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ avigyani.github.io add ಮಾಡಿ.",
+    "auth/unauthorized-domain": "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ ಈ site ನ domain add ಮಾಡಿ.",
     "auth/network-request-failed": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.",
   };
   return map[e.code] || "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";

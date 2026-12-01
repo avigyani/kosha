@@ -314,6 +314,16 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
   .top-actions { order: 3; }
 }
 
+/* Desktop layout — Desktop site mode / ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಅಗಲವಾದ ವಿನ್ಯಾಸ.
+   ಇದಕ್ಕೂ ಮೊದಲು .view ಎಲ್ಲಾ ಪರದೆಯಲ್ಲೂ 640px ಗೆ ಸೀಮಿತವಾಗಿತ್ತು — ಅದಕ್ಕೆ
+   Desktop site on ಮಾಡಿದರೂ ಏನೂ ಬದಲಾಗುತ್ತಿರಲಿಲ್ಲ. */
+@media (min-width: 900px) {
+  .view { max-width: 880px; padding: 20px 24px 32px; }
+  .topbar { padding: 10px 32px; }
+  .brand { font-size: 28px; }
+  .post-photo { max-height: 520px; }
+}
+
 /* ============================================================
    Per-page identity — ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ accent + heading font.
    Teal + Cream ಕುಟುಂಬದೊಳಗೇ ಸಣ್ಣ ಬದಲಾವಣೆಗಳು ಮಾತ್ರ.
