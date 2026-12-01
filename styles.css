@@ -66,9 +66,11 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 }
 .top-nav a:hover { text-decoration: none; background: rgba(255, 255, 255, .10); }
 .top-nav a.active { color: var(--accent-light); background: rgba(255, 255, 255, .16); }
-.brand { color: #FAF6EF; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: #FAF6EF; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
 .brand:hover { text-decoration: none; }
-.brand span { display: block; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 11px; font-weight: 500; color: var(--copper-light); letter-spacing: 1.5px; }
+.brand-logo { width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.brand-text { line-height: 1.1; }
+.brand .brand-text > span { display: block; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 11px; font-weight: 500; color: var(--copper-light); letter-spacing: 1.5px; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .top-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--copper-light); }
 .top-avatar-initial {
@@ -147,6 +149,8 @@ input[type="file"] { padding: 6px 0; }
   color: var(--ink); padding: 10px 14px; font-size: 14px; text-align: center;
 }
 .hero { text-align: center; padding: 26px 12px 10px; }
+.hero-logo-img { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 10px; box-shadow: 0 6px 18px rgba(9, 56, 56, .25); display: block; }
+.login-logo-img { width: 96px; height: 96px; border-radius: 26px; margin: 0 auto 10px; box-shadow: 0 8px 24px rgba(9, 56, 56, .35); display: block; }
 .hero .logo-big {
   font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
   font-size: 56px; font-weight: 700; color: var(--accent-dark); line-height: 1;

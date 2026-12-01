@@ -7,7 +7,7 @@ import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
 import { cloudinaryConfig, isCloudinaryConfigured } from "./cloudinary-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+  getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, signOut, onAuthStateChanged,
   setPersistence, browserLocalPersistence, updatePassword,
   EmailAuthProvider, reauthenticateWithCredential,
@@ -39,9 +39,37 @@ const state = {
   likedPostIds: new Set(),
 };
 
+// Google redirect login ನಿಂದ ವಾಪಸ್ ಬಂದಾಗಿನ error (ಇದ್ದರೆ) — login ಪರದೆ ತೋರಿಸುತ್ತದೆ.
+let redirectAuthError = null;
+
+// Auth error code → ಕನ್ನಡ ಸಂದೇಶ.
+function authErrorText(e) {
+  const map = {
+    "auth/invalid-credential": "ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.",
+    "auth/email-already-in-use": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.",
+    "auth/weak-password": "ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.",
+    "auth/invalid-email": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.",
+    "auth/popup-closed-by-user": "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
+    "auth/popup-blocked": "Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "auth/unauthorized-domain": "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ avigyani.github.io add ಮಾಡಿ.",
+    "auth/network-request-failed": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.",
+  };
+  return map[e.code] || "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+}
+
 // ---------------- ಸಹಾಯಕಗಳು ----------------
 const $ = (sel, root = document) => root.querySelector(sel);
 const view = $("#view");
+
+// Logo — index.html ನ favicon data URI ಒಂದೇ ಮೂಲ (single source).
+const KOSHA_LOGO = document.querySelector('link[rel="icon"]')?.href || "";
+// Topbar brand ಗೆ logo image ಸೇರಿಸಿ.
+const brandEl = document.querySelector(".brand");
+if (brandEl && KOSHA_LOGO) {
+  const img = document.createElement("img");
+  img.src = KOSHA_LOGO; img.alt = ""; img.className = "brand-logo";
+  brandEl.prepend(img);
+}
 const CATEGORIES = { kavana: "ಕವನ", kathe: "ಕಥೆ", lekhana: "ಲೇಖನ", photo: "ಫೋಟೋ" };
 
 function esc(s) {
@@ -298,6 +326,7 @@ window.addEventListener("hashchange", route);
 function heroHtml() {
   return `
     <div class="hero">
+      ${KOSHA_LOGO ? `<img class="hero-logo-img" src="${KOSHA_LOGO}" alt="ಕೋಶ">` : ""}
       <div class="logo-big">ಕೋಶ</div>
       <p class="tagline">ಅಧ್ಯಾಯ ಒಂದು</p>
       <p class="hero-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
@@ -377,7 +406,8 @@ function renderLogin() {
       <div class="login-blob b3" aria-hidden="true"></div>
       <div class="login-card">
         <div class="login-anim a1">
-          <div class="login-logo">ಕೋಶ</div>
+          ${KOSHA_LOGO ? `<img class="login-logo-img" src="${KOSHA_LOGO}" alt="ಕೋಶ">` : ""}
+        <div class="login-logo">ಕೋಶ</div>
           <p class="login-tagline">ಅಧ್ಯಾಯ ಒಂದು</p>
           <p class="login-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
         </div>
@@ -410,8 +440,8 @@ function renderLogin() {
   };
   $("#googleBtn").onclick = async () => {
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
-      toast("ಸ್ವಾಗತ!");
+      // Popup ಫೋನ್‌ನಲ್ಲಿ ನಂಬಲರ್ಹವಲ್ಲ — redirect flow ಬಳಸಿ (Google ಗೆ ಹೋಗಿ ವಾಪಸ್ ಬರುತ್ತದೆ).
+      await signInWithRedirect(auth, new GoogleAuthProvider());
     } catch (e) { showAuthError(e); }
   };
   $("#emailForm").onsubmit = async (e) => {
@@ -429,17 +459,11 @@ function renderLogin() {
   };
   function showAuthError(e) {
     const el = $("#authError");
-    const map = {
-      "auth/invalid-credential": "ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.",
-      "auth/email-already-in-use": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.",
-      "auth/weak-password": "ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.",
-      "auth/invalid-email": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.",
-      "auth/popup-closed-by-user": "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
-      "auth/network-request-failed": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.",
-    };
-    el.textContent = map[e.code] || "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+    el.textContent = authErrorText(e);
     el.hidden = false;
   }
+  // Redirect ನಿಂದ ವಾಪಸ್ ಬಂದಾಗ error ಇದ್ದರೆ ಅದನ್ನು ತೋರಿಸಿ.
+  if (redirectAuthError) { showAuthError(redirectAuthError); redirectAuthError = null; }
 }
 
 // ============================================================
@@ -1430,5 +1454,12 @@ if (!isFirebaseConfigured) {
   route();
 } else {
   view.innerHTML = loadingHtml();
+  // Google redirect login ನಿಂದ ವಾಪಸ್ ಬಂದಾಗಿನ error (ಇದ್ದರೆ) ಹಿಡಿಯಿರಿ.
+  // ಯಶಸ್ವಿಯಾದರೆ onAuthStateChanged user ನೊಂದಿಗೆ route() ಕರೆಯುತ್ತದೆ.
+  getRedirectResult(auth).catch((e) => {
+    redirectAuthError = e;
+    const el = $("#authError");
+    if (el) { el.textContent = authErrorText(e); el.hidden = false; }
+  });
   // onAuthStateChanged (ಮೇಲೆ) ಮೊದಲ route() ಅನ್ನು ಕರೆಯುತ್ತದೆ.
 }
