@@ -488,12 +488,52 @@ const I18N_EN = {
   "like • ಕಾಮೆಂಟ್ • share": "Like • Comment • Share",
   "Kosha ಭಾಷೆ / Language": "Kosha Language",
   ") • ವರದಿ:": ") • Reported by:",
+  "ಸ್ನೇಹಿತರು ಮತ್ತು ಅನುಯಾಯಿಗಳನ್ನು ಯಾರು ನೋಡಬಹುದು": "Who can see your friends and followers",
+  "ಎಲ್ಲರೂ": "Everyone",
+  "ಸ್ನೇಹಿತರು ಮಾತ್ರ": "Friends only",
+  "ನಾನು ಮಾತ್ರ": "Only me",
+  "ನಮ್ಮ ಬಗ್ಗೆ": "About us",
+  "ಗೌಪ್ಯತಾ ನೀತಿ": "Privacy Policy",
+  "ನ್ಯಾಯಯುತ ಬಳಕೆ": "Fair Use",
+  "ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು": "Terms and Conditions",
+  "ಕೋಶ ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಬರಹಗಳನ್ನು ಉಳಿಸುತ್ತದೆ.": "Kosha stores your profile and posts.",
+  "ಚಾಟ್ ಮತ್ತು ಕಾಮೆಂಟ್ ಕೂಡ ಉಳಿಸಲ್ಪಡುತ್ತವೆ.": "Chats and comments are stored too.",
+  "ದತ್ತಾಂಶ Firebase ಮತ್ತು Cloudinary ನಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿ ಇಡಲಾಗುತ್ತದೆ.": "Your data is stored securely on Firebase and Cloudinary.",
+  "ನಿಮ್ಮ ದತ್ತಾಂಶವನ್ನು ನಾವು ಯಾರಿಗೂ ಮಾರುವುದಿಲ್ಲ.": "We never sell your data to anyone.",
+  "ಖಾತೆಯನ್ನು ಅಳಿಸಿದರೆ ನಿಮ್ಮ ಎಲ್ಲಾ ದತ್ತಾಂಶವೂ ಅಳಿಸಲ್ಪಡುತ್ತದೆ.": "Deleting your account deletes all your data.",
+  "ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ ನಮ್ಮನ್ನು ಇಮೇಲ್ ಮಾಡಿ.": "Questions? Email us.",
+  "ಎಲ್ಲರೊಂದಿಗೆ ಗೌರವದಿಂದ ವರ್ತಿಸಿ.": "Be respectful to everyone.",
+  "ದ್ವೇಷ, ಸ್ಪ್ಯಾಮ್ ಮತ್ತು ಅಶ್ಲೀಲ ವಿಷಯವನ್ನು ಪೋಸ್ಟ್ ಮಾಡಬೇಡಿ.": "Do not post hate, spam or explicit content.",
+  "ನಿಮ್ಮ ಸ್ವಂತ ಬರಹಗಳನ್ನು ಮಾತ್ರ ಪೋಸ್ಟ್ ಮಾಡಿ.": "Post only your own work.",
+  "ನಕಲಿ ಖಾತೆಗಳನ್ನು ರಚಿಸಬೇಡಿ.": "Do not create fake accounts.",
+  "ದುರುಪಯೋಗ ಕಂಡರೆ ವರದಿ ಮಾಡಿ.": "Report abuse when you see it.",
+  "ನಿಯಮ ಮೀರಿದರೆ ಬರಹ ಅಥವಾ ಖಾತೆಯನ್ನು ತೆಗೆಯಬಹುದು.": "Violations can lead to removal of posts or accounts.",
+  "ಕೋಶವನ್ನು ನಿಮ್ಮ ಸ್ವಂತ ಜವಾಬ್ದಾರಿಯಲ್ಲಿ ಬಳಸಿ.": "Use Kosha at your own risk.",
+  "ನಿಮ್ಮ ಬರಹಗಳ ಮಾಲೀಕತ್ವ ನಿಮಗೆ ಸೇರಿದ್ದು; ಕೋಶದಲ್ಲಿ ತೋರಿಸಲು ನೀವು ಅನುಮತಿ ನೀಡುತ್ತೀರಿ.": "You own your content and give Kosha a licence to display it.",
+  "ಸೇವೆಯಲ್ಲಿ ಬದಲಾವಣೆಗಳಾಗಬಹುದು.": "The service may change over time.",
+  "ನಿಯಮ ಮೀರಿದರೆ ಖಾತೆಯನ್ನು ತೆಗೆಯಬಹುದು.": "Accounts violating the rules can be removed.",
+  "ಸ್ನೇಹಿತರು ಅಥವಾ ಅನುಯಾಯಿಗಳಿಗೆ ಮಾತ್ರ ಮೆಸೇಜ್ ಮಾಡಬಹುದು.": "Only friends or followers can message.",
+  "ಫೈಲ್ upload ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not upload the file. Try again.",
+  "📷 ಫೋಟೋ": "📷 Photo",
+  "🎬 ವಿಡಿಯೋ": "🎬 Video",
+  "ಲಿಂಕ್ ನಕಲಿಸಿ": "Copy link",
+  "ಲಿಂಕ್ ನಕಲಿಸಲಾಗಲಿಲ್ಲ.": "Could not copy the link.",
+  "ಕೋಶವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ": "Share Kosha",
+  "ಫೋಟೋ / ವಿಡಿಯೋ ಕಳುಹಿಸಿ": "Send a photo / video",
+  "ತೆಗೆದುಹಾಕಿ": "Remove",
+  "ಈಗೇನು ಯೋಚಿಸುತ್ತಿದ್ದೀರಿ?": "What's on your mind?",
+  "ಇನ್ನೂ ಯಾವ ಸ್ನೇಹಿತರೂ ಇಲ್ಲ.": "No friends yet.",
+  "ರದ್ದುಮಾಡಿ": "Cancel",
+  "ಪ್ರೊಫೈಲ್ ಲಾಕ್": "Profile lock",
+  "ಲಾಕ್ ಮಾಡಿದ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ — ಅನುಯಾಯಿಗಳಿಗೂ ಕಾಣಿಸುವುದಿಲ್ಲ.": "A locked profile is visible only to friends — not even to followers.",
+  "ಈ ಪ್ರೊಫೈಲ್ ಲಾಕ್ ಆಗಿದೆ.": "This profile is locked.",
+  "ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.": "This profile is visible only to friends.",
 };
 function t(s) {
   if (state.lang === "en" && s) return I18N_EN[s] ?? s;
   return s;
 }
-const NAV_LABELS = { feed: "ಮುಖಪುಟ", create: "ಬರೆಯಿರಿ", friends: "ಸ್ನೇಹಿತರು", inbox: "ಇನ್‌ಬಾಕ್ಸ್", profile: "ಪ್ರೊಫೈಲ್" };
+const NAV_LABELS = { feed: "ಮುಖಪುಟ", friends: "ಸ್ನೇಹಿತರು", notifications: "ಅಧಿಸೂಚನೆಗಳು", profile: "ಪ್ರೊಫೈಲ್" };
 function applyNavLang() {
   document.querySelectorAll("#topNav a[data-nav]").forEach((a) => {
     const label = t(NAV_LABELS[a.dataset.nav] || "");
@@ -719,9 +759,25 @@ async function areFriends(a, b) {
   } catch (e) { return false; }
 }
 
+// ಮೆಸೇಜ್: ಸ್ನೇಹಿತರು, ನಾನು ಅನುಸರಿಸುವವರು, ಅಥವಾ ನನ್ನನ್ನು ಅನುಸರಿಸುವವರಿಗೆ ಮಾತ್ರ.
+async function canMessageWith(uid) {
+  if (!state.user || !uid || uid === state.user.uid) return false;
+  if (state.friends.has(uid)) return true;
+  if (state.following.has(uid)) return true;
+  try {
+    const s = await getDoc(doc(db, "follows", `${uid}_${state.user.uid}`));
+    return s.exists();
+  } catch (e) { return false; }
+}
+
 async function canViewProfile(profileUser, viewerUid) {
   if (!profileUser) return false;
   if (viewerUid && viewerUid === profileUser.uid) return true;
+  // ಲಾಕ್: ಮಾಲೀಕರು ಅಥವಾ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ.
+  if (profileUser.privacy?.profileLocked === true) {
+    if (!viewerUid) return false;
+    return areFriends(viewerUid, profileUser.uid);
+  }
   if (profileUser.privacy?.profileVisibility === "public") return true;
   if (!viewerUid) return false;
   return areFriends(viewerUid, profileUser.uid);
@@ -764,12 +820,14 @@ const routes = [
   { re: /^#\/profile$/, fn: renderOwnProfile, nav: "profile", page: "profile" },
   { re: /^#\/friends$/, fn: renderFriends, nav: "friends", page: "friends" },
   { re: /^#\/settings$/, fn: renderSettings, nav: "profile", page: "settings" },
-  { re: /^#\/notifications$/, fn: renderNotifications, nav: "", page: "notifications" },
+  { re: /^#\/notifications$/, fn: renderNotifications, nav: "notifications", page: "notifications" },
   { re: /^#\/inbox$/, fn: renderInbox, nav: "inbox", page: "inbox" },
   { re: /^#\/chat\/([\w-]+)$/, fn: (m) => renderChat(m[1]), nav: "inbox", page: "chat" },
-  { re: /^#\/create$/, fn: renderCreate, nav: "create", page: "create" },
   { re: /^#\/search$/, fn: renderSearch, nav: "", page: "search" },
   { re: /^#\/reports$/, fn: renderReports, nav: "", page: "reports" },
+  { re: /^#\/privacy$/, fn: renderPrivacy, nav: "", page: "settings" },
+  { re: /^#\/fair-use$/, fn: renderFairUse, nav: "", page: "settings" },
+  { re: /^#\/terms$/, fn: renderTerms, nav: "", page: "settings" },
   { re: /^#\/login$/, fn: renderLogin, nav: "", page: "login" },
   { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "", page: "setup" },
 ];
@@ -855,10 +913,6 @@ function renderTopActions() {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span class="bell-badge" id="inboxBadge" hidden>0</span>
       </button>
-      <button class="bell-btn" id="bellBtn" type="button" title="${t("ಅಧಿಸೂಚನೆಗಳು")}" aria-label="${t("ಅಧಿಸೂಚನೆಗಳು")}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-        <span class="bell-badge" id="bellBadge" hidden>0</span>
-      </button>
       <div class="avatar-menu">
         <button class="avatar-btn" id="avatarBtn" type="button" aria-label="${t("ಮೆನು")}" title="${t("ಮೆನು")}">${avatarHtml(state.profile, 36).replace('class="avatar"', 'class="top-avatar"').replace('class="avatar-initial"', 'class="top-avatar-initial"')}</button>
         <div class="avatar-dropdown" id="avatarDropdown" hidden>
@@ -868,7 +922,6 @@ function renderTopActions() {
           <button type="button" id="logoutBtn">${t("ಲಾಗ್ಔಟ್")}</button>
         </div>
       </div>`;
-    $("#bellBtn").onclick = () => { location.hash = "#/notifications"; };
     $("#inboxBtn").onclick = () => { location.hash = "#/inbox"; };
     $("#avatarBtn").onclick = () => {
       const dd = $("#avatarDropdown");
@@ -901,7 +954,7 @@ function startNotifListener() {
   if (!state.user) return;
   const q = query(collection(db, "notifications"), where("to", "==", state.user.uid));
   notifUnsub = onSnapshot(q, (snap) => {
-    const badge = $("#bellBadge");
+    const badge = $("#navBellBadge");
     if (!badge) return;
     let n = 0;
     snap.forEach((d) => { if (d.data().read === false) n++; });
@@ -954,7 +1007,7 @@ window.addEventListener("hashchange", route);
 // ಎಡಕ್ಕೆ swipe → ಮುಂದಿನ tab; ಬಲಕ್ಕೆ swipe → ಹಿಂದಿನ tab. ಮೊದಲ/ಕೊನೆಯಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ.
 // ಲಂಬ scroll ಗೆ ತೊಂದರೆಯಿಲ್ಲ: ಅಡ್ಡ ಚಲನೆ ಸ್ಪಷ್ಟವಾಗಿ ಹೆಚ್ಚಿದ್ದರೆ ಮಾತ್ರ swipe.
 // Input/textarea ಒಳಗೆ swipe ಮಾಡಿದರೆ ಬರೆಯುವುದಕ್ಕೆ ಬಿಡಲಾಗುತ್ತದೆ.
-const SWIPE_TABS = ["#/", "#/create", "#/friends", "#/inbox", "#/profile"];
+const SWIPE_TABS = ["#/", "#/friends", "#/notifications", "#/profile"];
 let swipeDir = null; // "next" | "prev" — route() slide ದಿಕ್ಕಿಗೆ (tap ನಿಂದ ಬಂದಾಗ ಮಾತ್ರ)
 let swipeStart = null;
 let swipeDrag = null; // finger-drag ನಡೆಯುತ್ತಿರುವಾಗಿನ ಸ್ಥಿತಿ
@@ -1175,6 +1228,44 @@ function renderAbout() {
     </div>
     ${!isFirebaseConfigured ? setupCardHtml() : ""}`;
   $("#setupBanner").hidden = true;
+}
+
+// ನೀತಿ ಪುಟಗಳು (Settings → ನಮ್ಮ ಬಗ್ಗೆ).
+function policyPageHtml(title, lines) {
+  return `
+    <div class="card">
+      <h2>${t(title)}</h2>
+      ${lines.map((l) => `<p>${t(l)}</p>`).join("")}
+      <p class="muted small">${t("ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ ನಮ್ಮನ್ನು ಇಮೇಲ್ ಮಾಡಿ.")} <a href="mailto:${KOSHA_CONTACT_EMAIL}">${KOSHA_CONTACT_EMAIL}</a></p>
+      <a class="btn btn-outline" href="#/settings">${t("ಸೆಟ್ಟಿಂಗ್ಸ್")}</a>
+    </div>`;
+}
+function renderPrivacy() {
+  view.innerHTML = policyPageHtml("ಗೌಪ್ಯತಾ ನೀತಿ", [
+    "ಕೋಶ ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಬರಹಗಳನ್ನು ಉಳಿಸುತ್ತದೆ.",
+    "ಚಾಟ್ ಮತ್ತು ಕಾಮೆಂಟ್ ಕೂಡ ಉಳಿಸಲ್ಪಡುತ್ತವೆ.",
+    "ದತ್ತಾಂಶ Firebase ಮತ್ತು Cloudinary ನಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿ ಇಡಲಾಗುತ್ತದೆ.",
+    "ನಿಮ್ಮ ದತ್ತಾಂಶವನ್ನು ನಾವು ಯಾರಿಗೂ ಮಾರುವುದಿಲ್ಲ.",
+    "ಖಾತೆಯನ್ನು ಅಳಿಸಿದರೆ ನಿಮ್ಮ ಎಲ್ಲಾ ದತ್ತಾಂಶವೂ ಅಳಿಸಲ್ಪಡುತ್ತದೆ.",
+  ]);
+}
+function renderFairUse() {
+  view.innerHTML = policyPageHtml("ನ್ಯಾಯಯುತ ಬಳಕೆ", [
+    "ಎಲ್ಲರೊಂದಿಗೆ ಗೌರವದಿಂದ ವರ್ತಿಸಿ.",
+    "ದ್ವೇಷ, ಸ್ಪ್ಯಾಮ್ ಮತ್ತು ಅಶ್ಲೀಲ ವಿಷಯವನ್ನು ಪೋಸ್ಟ್ ಮಾಡಬೇಡಿ.",
+    "ನಿಮ್ಮ ಸ್ವಂತ ಬರಹಗಳನ್ನು ಮಾತ್ರ ಪೋಸ್ಟ್ ಮಾಡಿ.",
+    "ನಕಲಿ ಖಾತೆಗಳನ್ನು ರಚಿಸಬೇಡಿ.",
+    "ದುರುಪಯೋಗ ಕಂಡರೆ ವರದಿ ಮಾಡಿ.",
+    "ನಿಯಮ ಮೀರಿದರೆ ಬರಹ ಅಥವಾ ಖಾತೆಯನ್ನು ತೆಗೆಯಬಹುದು.",
+  ]);
+}
+function renderTerms() {
+  view.innerHTML = policyPageHtml("ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು", [
+    "ಕೋಶವನ್ನು ನಿಮ್ಮ ಸ್ವಂತ ಜವಾಬ್ದಾರಿಯಲ್ಲಿ ಬಳಸಿ.",
+    "ನಿಮ್ಮ ಬರಹಗಳ ಮಾಲೀಕತ್ವ ನಿಮಗೆ ಸೇರಿದ್ದು; ಕೋಶದಲ್ಲಿ ತೋರಿಸಲು ನೀವು ಅನುಮತಿ ನೀಡುತ್ತೀರಿ.",
+    "ಸೇವೆಯಲ್ಲಿ ಬದಲಾವಣೆಗಳಾಗಬಹುದು.",
+    "ನಿಯಮ ಮೀರಿದರೆ ಖಾತೆಯನ್ನು ತೆಗೆಯಬಹುದು.",
+  ]);
 }
 
 // ============================================================
@@ -1417,7 +1508,7 @@ async function renderProfileSetup() {
         bio: $("#bio").value.trim(),
         language: state.lang,
         photoURL: state.user.photoURL || "",
-        privacy: { profileVisibility: "public", allowComments: "everyone" },
+        privacy: { profileVisibility: "public", allowComments: "everyone", friendsVisibility: "everyone", profileLocked: false },
         createdAt: serverTimestamp(),
       };
       const batch = writeBatch(db);
@@ -1580,6 +1671,7 @@ async function renderFeed() {
   if (!isFirebaseConfigured) { renderLanding(); return; }
   view.innerHTML = `
     <div class="stories-bar" id="storiesBar"></div>
+    <div id="composerBox"></div>
     <div class="sort-toggle">
       <button class="sort-btn ${state.feedSort === "foryou" ? "active" : ""}" data-sort="foryou">${t("ನಿಮಗಾಗಿ")}</button>
       <button class="sort-btn ${state.feedSort === "latest" ? "active" : ""}" data-sort="latest">${t("ಇತ್ತೀಚಿನ")}</button>
@@ -1593,6 +1685,7 @@ async function renderFeed() {
     });
   });
   $("#feedList").addEventListener("click", onFeedClick);
+  renderComposerBox();
   let feedError = false;
   await Promise.all([loadStories().catch(() => {}), loadSuggestedFriends().catch(() => {}), loadFeedPosts().catch((e) => {
     console.error(e);
@@ -1631,7 +1724,9 @@ function renderFeedList() {
   const posts = filteredPosts();
   const suggest = suggestedFriendsHtml();
   if (!posts.length) {
-    list.innerHTML = `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}<br>${state.user ? '<a class="btn mt" href="#/create" style="display:inline-block;margin-top:10px">' + t("ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ") + '</a>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">' + t("ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ") + '</a>'}</div>` + suggest;
+    list.innerHTML = `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}<br>${state.user ? '<button class="btn mt" type="button" id="emptyCreateBtn" style="display:inline-block;margin-top:10px">' + t("ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ") + '</button>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">' + t("ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ") + '</a>'}</div>` + suggest;
+    const eb = $("#emptyCreateBtn");
+    if (eb) eb.onclick = () => openComposer();
     return;
   }
   const cards = posts.map(postCardHtml);
@@ -1662,8 +1757,7 @@ function suggestedFriendsHtml() {
     <div class="suggest-row">
       ${state.suggestedFriends.map((u) => `
         <div class="suggest-card">
-          ${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 64)}
-          <b class="suggest-name">${esc(u.displayName || "")}</b>
+          ${u.username ? `<a href="#/u/${esc(u.username)}" class="suggest-link">${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 64)}<b class="suggest-name">${esc(u.displayName || "")}</b></a>` : `${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 64)}<b class="suggest-name">${esc(u.displayName || "")}</b>`}
           <span class="uname">@${esc(u.username || "")}</span>
           <button class="btn btn-sm suggest-add" data-suggest-add="${esc(u.uid)}">${t("ಸ್ನೇಹಿತರಾಗಿ")}</button>
         </div>`).join("")}
@@ -1711,6 +1805,8 @@ async function renderSearch() {
         });
       } catch (e) { users = []; }
     }
+    // ಲಾಕ್ ಮಾಡಿದ ಪ್ರೊಫೈಲ್‌ಗಳು ಹುಡುಕಾಟದಲ್ಲಿ ಕಾಣಿಸಬಾರದು (ತಾವೇ / ಸ್ನೇಹಿತರನ್ನು ಹೊರತುಪಡಿಸಿ).
+    users = users.filter((u) => u.uid === state.user?.uid || !u.privacy?.profileLocked || state.friends.has(u.uid));
     if (!posts.length && !users.length) {
       results.innerHTML = `<p class="muted center">${t("ಏನೂ ಸಿಗಲಿಲ್ಲ — ಬೇರೆ ಪದ ಪ್ರಯತ್ನಿಸಿ.")}</p>`;
       return;
@@ -1875,6 +1971,65 @@ const REPORT_REASONS = [
 ];
 
 // ಬರಹವನ್ನು ವರದಿ ಮಾಡಿ — ಕಾರಣ ಆಯ್ಕೆ ಮಾಡುವ modal.
+// ಲಿಂಕ್ ನಕಲಿಸಿ (clipboard API ಇಲ್ಲದಿದ್ದರೆ textarea fallback).
+async function copyLinkToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      return true;
+    } catch (e2) { return false; }
+  }
+}
+
+function shareProfileBtn(userDoc) {
+  const b = document.createElement("button");
+  b.className = "btn btn-outline btn-sm";
+  b.type = "button";
+  b.textContent = t("ಹಂಚಿಕೊಳ್ಳಿ");
+  b.onclick = () => openShareProfileModal(userDoc);
+  return b;
+}
+
+// ಪ್ರೊಫೈಲ್ ಹಂಚಿಕೊಳ್ಳಿ — QR + ಲಿಂಕ್ (modal).
+function openShareProfileModal(userDoc) {
+  const url = `https://avigyani.com/kosha/#/u/${userDoc.username}`;
+  const root = $("#modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" id="shareBackdrop">
+      <div class="modal-box center">
+        <h3>${esc(userDoc.displayName)}</h3>
+        <div class="share-qr"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(url)}" alt="QR" onerror="this.style.display='none'"></div>
+        <p class="share-link muted small">${esc(url)}</p>
+        <div class="row">
+          <button class="btn btn-block" type="button" id="shareCopyBtn">${t("ಲಿಂಕ್ ನಕಲಿಸಿ")}</button>
+          ${navigator.share ? `<button class="btn btn-outline btn-block" type="button" id="shareNativeBtn">${t("ಹಂಚಿಕೊಳ್ಳಿ")}</button>` : ""}
+        </div>
+        <button class="btn btn-ghost btn-block" type="button" id="shareCloseBtn" style="margin-top:8px">${t("ಮುಚ್ಚಿ")}</button>
+      </div>
+    </div>`;
+  const close = () => { root.innerHTML = ""; };
+  $("#shareCloseBtn").onclick = close;
+  $("#shareBackdrop").onclick = (e) => { if (e.target.id === "shareBackdrop") close(); };
+  $("#shareCopyBtn").onclick = async () => {
+    if (await copyLinkToClipboard(url)) toast(t("ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ"));
+    else toast(t("ಲಿಂಕ್ ನಕಲಿಸಲಾಗಲಿಲ್ಲ."));
+  };
+  const nativeBtn = $("#shareNativeBtn");
+  if (nativeBtn) nativeBtn.onclick = async () => {
+    try { await navigator.share({ title: "ಕೋಶ", text: `${userDoc.displayName} — ಕೋಶ`, url }); } catch (e) { /* ಬಳಕೆದಾರ ರದ್ದು ಮಾಡಿದರೆ ನಿರ್ಲಕ್ಷಿಸಿ */ }
+  };
+}
+
 function openReportModal(postId) {
   if (!requireAuth()) return;
   const root = $("#modalRoot");
@@ -2108,12 +2263,10 @@ function openStoryViewer(startIndex) {
 // ============================================================
 // ಹೊಸ ಬರಹ ರಚಿಸಿ
 // ============================================================
-function renderCreate() {
-  if (!requireAuth()) return;
-  view.innerHTML = `
-    <div class="card">
-      <h2>${t("ಹೊಸ ಬರಹ")}</h2>
-      <p class="muted">${t("ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.")}</p>
+// ಬರಹ ರಚನೆ ಫಾರ್ಮ್ — feed ನಲ್ಲಿರುವ composer ಬಳಸುತ್ತದೆ
+// (ಹಳೆಯ #/create ಪುಟವನ್ನು ತೆಗೆದು feed ನಲ್ಲೇ composer ಇದೆ).
+function createFormHtml() {
+  return `
       <form id="postForm">
         <div class="field"><label for="postContent">${t("ಬರಹ")}</label>
           <textarea id="postContent" required maxlength="20000" placeholder="${t("ಇಲ್ಲಿ ನಿಮ್ಮ ಬರಹವನ್ನು ಬರೆಯಿರಿ...")}"></textarea></div>
@@ -2127,8 +2280,10 @@ function renderCreate() {
           <input id="postTags" maxlength="120" placeholder="${t("ಉದಾ: ಕವನ, ಪ್ರೀತಿ, ಮಳೆ")}">
           <p class="hint">${t("comma (,) ನಿಂದ ಬೇರ್ಪಡಿಸಿ — ಗರಿಷ್ಠ 5 ಟ್ಯಾಗ್\u200cಗಳು.")}</p></div>
         <button class="btn btn-block" type="submit" id="publishBtn">${t("ಪ್ರಕಟಿಸಿ")}</button>
-      </form>
-    </div>`;
+      </form>`;
+}
+
+function armCreateForm(onPublished) {
   $("#postMedia").addEventListener("change", (e) => {
     const f = e.target.files[0];
     const imgPrev = $("#photoPreview");
@@ -2201,13 +2356,49 @@ function renderCreate() {
         createdAt: serverTimestamp(),
       });
       toast(t("ಬರಹ ಪ್ರಕಟಿಸಲಾಗಿದೆ!"));
-      location.hash = `#/post/${refDoc.id}`;
+      if (onPublished) await onPublished();
     } catch (err) {
       console.error(err);
       toast(t("ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
       btn.disabled = false;
     }
   };
+}
+
+// Feed composer: trigger card + inline form (stories ಕೆಳಗೆ).
+function composerTriggerHtml() {
+  if (!state.user || !state.profile) return "";
+  return `
+    <div class="card composer-trigger" id="composerTrigger">
+      ${avatarHtml(state.profile, 40)}
+      <span class="composer-prompt">${t("ಈಗೇನು ಯೋಚಿಸುತ್ತಿದ್ದೀರಿ?")}</span>
+    </div>`;
+}
+
+function renderComposerBox() {
+  const box = $("#composerBox");
+  if (!box) return;
+  box.innerHTML = composerTriggerHtml();
+  const trig = $("#composerTrigger");
+  if (trig) trig.onclick = () => openComposer();
+}
+
+function openComposer() {
+  const box = $("#composerBox");
+  if (!box || !requireAuth()) return;
+  box.innerHTML = `
+    <div class="card">
+      <h2>${t("ಹೊಸ ಬರಹ")}</h2>
+      <p class="muted">${t("ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.")}</p>
+      ${createFormHtml()}
+      <button class="btn btn-ghost btn-block" type="button" id="composerCancel" style="margin-top:8px">${t("ರದ್ದುಮಾಡಿ")}</button>
+    </div>`;
+  armCreateForm(async () => {
+    renderComposerBox();
+    await loadFeedPosts().catch(() => {});
+    renderFeedList();
+  });
+  $("#composerCancel").onclick = () => renderComposerBox();
 }
 
 // ============================================================
@@ -2472,11 +2663,39 @@ async function renderChat(chatId) {
     <div class="card">
       <div id="chatHead">${loadingHtml()}</div>
       <div class="chat-box" id="chatBox"></div>
+      <div id="chatFilePreview" hidden></div>
       <form class="chat-form" id="chatForm">
+        <button class="chat-attach-btn" id="chatAttachBtn" type="button" title="${t("ಫೋಟೋ / ವಿಡಿಯೋ ಕಳುಹಿಸಿ")}" aria-label="${t("ಫೋಟೋ / ವಿಡಿಯೋ ಕಳುಹಿಸಿ")}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input type="file" id="chatFile" accept="image/*,video/*" hidden>
         <input id="chatInput" maxlength="1000" placeholder="${t("ಮೆಸೇಜ್ ಬರೆಯಿರಿ...")}" autocomplete="off">
         <button class="btn" type="submit">${t("ಕಳುಹಿಸಿ")}</button>
       </form>
     </div>`;
+  // ಫೈಲ್ ಆಯ್ಕೆ + preview (ಕಳುಹಿಸುವ ಮೊದಲು thumbnail ತೋರಿಸಿ).
+  let chatFileUrl = null;
+  $("#chatAttachBtn").onclick = () => $("#chatFile").click();
+  $("#chatFile").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    const preview = $("#chatFilePreview");
+    if (chatFileUrl) { URL.revokeObjectURL(chatFileUrl); chatFileUrl = null; }
+    if (!f || !preview) return;
+    chatFileUrl = URL.createObjectURL(f);
+    const isVideo = (f.type || "").startsWith("video/");
+    preview.innerHTML = `
+      <div class="chat-file-preview">
+        ${isVideo ? `<video src="${chatFileUrl}" muted preload="metadata"></video>` : `<img src="${chatFileUrl}" alt="">`}
+        <button type="button" id="chatFileRemove" aria-label="${t("ತೆಗೆದುಹಾಕಿ")}">✕</button>
+      </div>`;
+    preview.hidden = false;
+    $("#chatFileRemove").onclick = () => {
+      $("#chatFile").value = "";
+      preview.innerHTML = "";
+      preview.hidden = true;
+      if (chatFileUrl) { URL.revokeObjectURL(chatFileUrl); chatFileUrl = null; }
+    };
+  });
   // ಇನ್ನೊಬ್ಬರ ವಿವರ
   let other = null;
   try {
@@ -2489,6 +2708,11 @@ async function renderChat(chatId) {
       ${avatarHtml(other || { displayName: t("ಯಾರೋ") }, 42)}
       <div><b>${esc(other?.displayName || t("ಯಾರೋ"))}</b>${badgeHtml(other?.username, 18)}${other?.username ? `<div class="uname muted">@${esc(other.username)}</div>` : ""}</div>
     </div>`;
+  // ಸ್ನೇಹಿತರು/ಅನುಯಾಯಿಗಳು ಮಾತ್ರ ಮೆಸೇಜ್ ಮಾಡಬಹುದು — ಇಲ್ಲದಿದ್ದರೆ composer ಬೇಡ.
+  if (!(await canMessageWith(otherUid))) {
+    const form = $("#chatForm");
+    if (form) form.outerHTML = `<p class="muted center">${t("ಸ್ನೇಹಿತರು ಅಥವಾ ಅನುಯಾಯಿಗಳಿಗೆ ಮಾತ್ರ ಮೆಸೇಜ್ ಮಾಡಬಹುದು.")}</p>`;
+  }
   // ನನ್ನ ಓದದ ಎಣಿಕೆ 0 ಮಾಡಿ (ಚಾಟ್ ಇದ್ದರೆ ಮಾತ್ರ)
   try {
     const chatSnap = await getDoc(doc(db, "chats", chatId));
@@ -2505,16 +2729,23 @@ async function renderChat(chatId) {
     if (!msgs.length) { box.innerHTML = `<p class="muted">${t("ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಮೊದಲ ಮೆಸೇಜ್ ಕಳುಹಿಸಿ.")}</p>`; return; }
     box.innerHTML = msgs.map((m) => {
       const mine = m.senderId === me;
-      return `<div class="msg ${mine ? "mine" : "theirs"}">${esc(m.text || "")}<div class="msg-time">${timeAgo(m.createdAt)}</div></div>`;
+      return `<div class="msg ${mine ? "mine" : "theirs"}">${chatMediaHtml(m)}${esc(m.text || "")}<div class="msg-time">${timeAgo(m.createdAt)}</div></div>`;
     }).join("");
     box.scrollIntoView({ block: "end" });
   }, () => { box.innerHTML = `<p class="muted">${t("ಮೆಸೇಜ್\u200cಗಳು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`; });
-  $("#chatForm").onsubmit = async (e) => {
+  const chatForm = $("#chatForm");
+  if (chatForm) chatForm.onsubmit = async (e) => {
     e.preventDefault();
+    if (!(await canMessageWith(otherUid))) { toast(t("ಸ್ನೇಹಿತರು ಅಥವಾ ಅನುಯಾಯಿಗಳಿಗೆ ಮಾತ್ರ ಮೆಸೇಜ್ ಮಾಡಬಹುದು.")); return; }
     const input = $("#chatInput");
     const text = input.value.trim();
-    if (!text) return;
+    const fileInput = $("#chatFile");
+    const file = fileInput.files[0];
+    if (!text && !file) return;
     input.value = "";
+    const preview = $("#chatFilePreview");
+    if (preview) { preview.innerHTML = ""; preview.hidden = true; }
+    if (chatFileUrl) { URL.revokeObjectURL(chatFileUrl); chatFileUrl = null; }
     try {
       const chatRef = doc(db, "chats", chatId);
       const chatSnap = await getDoc(chatRef);
@@ -2530,13 +2761,32 @@ async function renderChat(chatId) {
           unread: { [me]: 0, [otherUid]: 0 },
         });
       }
+      let photoURL = "", videoURL = "";
+      if (file) {
+        const isVideo = (file.type || "").startsWith("video/");
+        try {
+          if (isVideo) videoURL = await uploadVideo(file, "kosha/chat");
+          else {
+            const blob = await processImage(file, 1200);
+            photoURL = await uploadImage(blob, "kosha/chat");
+          }
+        } catch (err) {
+          console.error(err);
+          toast(t("ಫೈಲ್ upload ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
+          input.value = text;
+          return;
+        }
+        fileInput.value = "";
+      }
       await addDoc(collection(db, "chats", chatId, "messages"), {
         senderId: me,
         text: text.slice(0, 1000),
         createdAt: serverTimestamp(),
+        ...(photoURL ? { photoURL } : {}),
+        ...(videoURL ? { videoURL } : {}),
       });
       await updateDoc(chatRef, {
-        lastMessage: text.slice(0, 200),
+        lastMessage: videoURL ? t("🎬 ವಿಡಿಯೋ") : photoURL ? t("📷 ಫೋಟೋ") : text.slice(0, 200),
         lastMessageAt: serverTimestamp(),
         lastMessageBy: me,
         [`unread.${otherUid}`]: increment(1),
@@ -2549,6 +2799,13 @@ async function renderChat(chatId) {
       input.value = text;
     }
   };
+}
+
+// ಚಾಟ್ ಮೆಸೇಜ್ ಮಾಧ್ಯಮ: ವಿಡಿಯೋ ಇದ್ದರೆ video player, ಫೋಟೋ ಇದ್ದರೆ img.
+function chatMediaHtml(m) {
+  if (m.videoURL) return `<video class="chat-media" src="${esc(m.videoURL)}" controls preload="metadata" playsinline></video>`;
+  if (m.photoURL) return `<img class="chat-media" src="${esc(m.photoURL)}" alt="" loading="lazy">`;
+  return "";
 }
 
 // ============================================================
@@ -2630,6 +2887,21 @@ async function renderProfile(uid, usernameHint = "") {
   const viewerUid = state.user?.uid || null;
   const visible = await canViewProfile(userDoc, viewerUid);
 
+  // ಲಾಕ್ ಮಾಡಿದ ಪ್ರೊಫೈಲ್ — ಮಾಲೀಕರು/ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ; ಉಳಿದವರಿಗೆ ಹೆಸರು,
+  // ಫೋಟೋ, bio, ಬರಹಗಳು, ಎಣಿಕೆಗಳು ಏನೂ ಕಾಣಿಸಬಾರದು.
+  if (userDoc.privacy?.profileLocked === true && !isOwner && !state.friends.has(uid)) {
+    view.innerHTML = `
+      <div class="card center">
+        <div class="lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h2>${t("ಈ ಪ್ರೊಫೈಲ್ ಲಾಕ್ ಆಗಿದೆ.")}</h2>
+        <p class="muted">${t("ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.")}</p>
+        ${state.user ? `<button class="btn" id="lockedReqBtn">${t("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ")}</button>` : `<a class="btn" href="#/login">${t("ಲಾಗಿನ್ ಮಾಡಿ")}</a>`}
+      </div>`;
+    const lb = $("#lockedReqBtn");
+    if (lb) lb.onclick = () => sendFriendRequest(uid, userDoc);
+    return;
+  }
+
   if (!visible) {
     view.innerHTML = `
       <div class="card center profile-card has-cover">
@@ -2656,11 +2928,13 @@ async function renderProfile(uid, usernameHint = "") {
     posts.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
   } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
 
-  // ಸ್ನೇಹಿತರ ಎಣಿಕೆ (ಸಾಧ್ಯವಾದರೆ)
+  // ಸ್ನೇಹಿತರ ಪಟ್ಟಿ + ಎಣಿಕೆ (ಸಾಧ್ಯವಾದರೆ)
   let friendsCount = null;
+  let friendsList = [];
   try {
     const fs = await getDocs(collection(db, "friends", uid, "list"));
     friendsCount = fs.size;
+    friendsList = fs.docs.map((d) => ({ uid: d.id, ...d.data() }));
   } catch (e) { friendsCount = isOwner ? state.friends.size : null; }
 
   // ಅನುಯಾಯಿಗಳು + ಅನುಸರಿಸುತ್ತಿರುವವರ ಎಣಿಕೆ
@@ -2674,6 +2948,12 @@ async function renderProfile(uid, usernameHint = "") {
     followingCount = f2.size;
   } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
 
+  // ಸ್ನೇಹಿತರು/ಅನುಯಾಯಿಗಳ ಎಣಿಕೆ ಯಾರಿಗೆ ಕಾಣಬೇಕು (ಪ್ರೊಫೈಲ್ ಮಾಲೀಕರ ಸೆಟ್ಟಿಂಗ್).
+  const friendsVis = userDoc.privacy?.friendsVisibility || "everyone";
+  const canSeeFriendsStats = isOwner
+    || friendsVis === "everyone"
+    || (friendsVis === "friends" && state.friends.has(uid));
+
   view.innerHTML = `
     <div class="card profile-card has-cover">
       ${coverHtml(userDoc)}
@@ -2686,13 +2966,24 @@ async function renderProfile(uid, usernameHint = "") {
         ${socialLinksHtml(userDoc)}
       </div>
       <div class="profile-stats">
-        <div class="stat"><b>${posts.length}</b><span>${t("ಬರಹಗಳು")}</span></div>
-        ${friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>${t("ಸ್ನೇಹಿತರು")}</span></div>` : ""}
-        ${followersCount !== null ? `<div class="stat"><b>${followersCount}</b><span>${t("ಅನುಯಾಯಿಗಳು")}</span></div>` : ""}
-        ${followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>${t("ಅನುಸರಣೆ")}</span></div>` : ""}
+        ${canSeeFriendsStats && friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>${t("ಸ್ನೇಹಿತರು")}</span></div>` : ""}
+        ${canSeeFriendsStats && followersCount !== null ? `<div class="stat"><b>${followersCount}</b><span>${t("ಅನುಯಾಯಿಗಳು")}</span></div>` : ""}
+        ${canSeeFriendsStats && followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>${t("ಅನುಸರಣೆ")}</span></div>` : ""}
       </div>
       <div class="center" id="profileActions"></div>
     </div>
+    ${canSeeFriendsStats ? `
+    <div class="card" id="friends-list">
+      <h3 class="section-title">${t("ಸ್ನೇಹಿತರು")}${friendsCount !== null ? ` (${friendsCount})` : ""}</h3>
+      <div id="profileFriendsList">
+        ${friendsList.length ? friendsList.map((f) => `
+          <div class="friend-row" data-friend="${esc(f.uid)}">
+            ${avatarHtml({ displayName: f.friendName, photoURL: "" }, 42)}
+            <div class="who"><b>${esc(f.friendName)}</b>${badgeHtml(f.friendUsername, 15)}<br><span class="muted small">@${esc(f.friendUsername || "")}</span></div>
+            ${isOwner ? `<button class="btn btn-ghost btn-sm" data-remove-friend="${esc(f.uid)}">${t("ತೆಗೆಯಿರಿ")}</button>` : ""}
+          </div>`).join("") : (isOwner ? `<p class="muted">${t("ಇನ್ನೂ ಯಾವ ಸ್ನೇಹಿತರೂ ಇಲ್ಲ.")}</p>` : "")}
+      </div>
+    </div>` : ""}
     <h3 class="section-title">${esc(userDoc.displayName)} ${t("ಅವರ ಬರಹಗಳು")}</h3>
     <div id="profilePosts">
       ${posts.length ? posts.map(postCardHtml).join("") : `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}</div>`}
@@ -2702,18 +2993,41 @@ async function renderProfile(uid, usernameHint = "") {
   if (isOwner) {
     actions.innerHTML = `
       <a class="btn btn-outline btn-sm" href="#/settings">${t("ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ")}</a>
-      <a class="btn btn-ghost btn-sm" href="#/friends">${t("ನನ್ನ ಸ್ನೇಹಿತರು")}</a>`;
+      <a class="btn btn-ghost btn-sm" href="#friends-list" id="myFriendsBtn">${t("ನನ್ನ ಸ್ನೇಹಿತರು")}</a>`;
+    actions.appendChild(shareProfileBtn(userDoc));
   } else if (state.user) {
     await renderFriendAction(actions, uid, userDoc);
-    const msgBtn = document.createElement("button");
-    msgBtn.className = "btn btn-sm";
-    msgBtn.type = "button";
-    msgBtn.textContent = t("ಮೆಸೇಜ್");
-    msgBtn.onclick = () => { location.hash = `#/chat/${chatIdFor(state.user.uid, uid)}`; };
-    actions.appendChild(msgBtn);
+    if (await canMessageWith(uid)) {
+      const msgBtn = document.createElement("button");
+      msgBtn.className = "btn btn-sm";
+      msgBtn.type = "button";
+      msgBtn.textContent = t("ಮೆಸೇಜ್");
+      msgBtn.onclick = () => { location.hash = `#/chat/${chatIdFor(state.user.uid, uid)}`; };
+      actions.appendChild(msgBtn);
+    }
     await renderFollowAction(actions, uid);
+    actions.appendChild(shareProfileBtn(userDoc));
   }
   $("#profilePosts").addEventListener("click", onFeedClick);
+  // ಸ್ನೇಹಿತರ ಪಟ್ಟಿ: ಸಾಲು ಒತ್ತಿದರೆ ಅವರ ಪ್ರೊಫೈಲ್; ತೆಗೆಯಿರಿ ಒತ್ತಿದರೆ ಇಬ್ಬರ ಕಡೆಯಿಂದಲೂ ತೆಗೆ.
+  const fl = $("#profileFriendsList");
+  if (fl) {
+    fl.querySelectorAll("[data-friend]").forEach((row) => {
+      row.onclick = () => {
+        const f = friendsList.find((x) => x.uid === row.dataset.friend);
+        if (f?.friendUsername) location.hash = `#/u/${f.friendUsername}`;
+      };
+    });
+    fl.querySelectorAll("[data-remove-friend]").forEach((b) => {
+      b.onclick = async (e) => { e.stopPropagation(); await removeFriend(b.dataset.removeFriend); };
+    });
+  }
+  // "ನನ್ನ ಸ್ನೇಹಿತರು" — hash ಬದಲಿಸದೆ (router ಗೆ ತಗುಲದೆ) ಕೆಳಗಿನ ಪಟ್ಟಿಗೆ scroll ಮಾಡಿ.
+  const myFriendsBtn = $("#myFriendsBtn");
+  if (myFriendsBtn) myFriendsBtn.onclick = (e) => {
+    e.preventDefault();
+    document.getElementById("friends-list")?.scrollIntoView({ behavior: "smooth" });
+  };
 }
 
 // Follow / Unfollow — ಸ್ನೇಹಿತರಾಗದೆ ಒಬ್ಬರ ಬರಹಗಳನ್ನು ಅನುಸರಿಸುವುದು.
@@ -2833,6 +3147,18 @@ async function acceptFriendRequest(fromUid, fromUser) {
   } catch (e) { console.error(e); toast(t("ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ.")); }
 }
 
+// ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಿರಿ — ಇಬ್ಬರ ಪಟ್ಟಿಯಿಂದಲೂ (ಪ್ರೊಫೈಲ್ ಪಟ್ಟಿ + ಸ್ನೇಹಿತರ ಪುಟ).
+async function removeFriend(uid) {
+  if (!confirm(t("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?"))) return;
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "friends", state.user.uid, "list", uid));
+  batch.delete(doc(db, "friends", uid, "list", state.user.uid));
+  await batch.commit();
+  state.friends.delete(uid);
+  toast(t("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ"));
+  route();
+}
+
 // ============================================================
 // ಸೆಟ್ಟಿಂಗ್‌ಗಳು (ಪ್ರೊಫೈಲ್ ಒಳಗೆ)
 // ============================================================
@@ -2883,6 +3209,14 @@ async function renderSettings() {
             <option value="public" ${p.privacy?.profileVisibility !== "friends" ? "selected" : ""}>${t("ಸಾರ್ವಜನಿಕ — ಎಲ್ಲರೂ ನೋಡಬಹುದು")}</option>
             <option value="friends" ${p.privacy?.profileVisibility === "friends" ? "selected" : ""}>${t("ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ")}</option>
           </select></div>
+        <div class="field"><label class="radio-row"><input type="checkbox" id="setProfileLock" ${p.privacy?.profileLocked ? "checked" : ""}> ${t("ಪ್ರೊಫೈಲ್ ಲಾಕ್")}</label>
+          <p class="hint">${t("ಲಾಕ್ ಮಾಡಿದ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ — ಅನುಯಾಯಿಗಳಿಗೂ ಕಾಣಿಸುವುದಿಲ್ಲ.")}</p></div>
+        <div class="field"><label for="setFriendsVisibility">${t("ಸ್ನೇಹಿತರು ಮತ್ತು ಅನುಯಾಯಿಗಳನ್ನು ಯಾರು ನೋಡಬಹುದು")}</label>
+          <select id="setFriendsVisibility">
+            <option value="everyone" ${(p.privacy?.friendsVisibility || "everyone") === "everyone" ? "selected" : ""}>${t("ಎಲ್ಲರೂ")}</option>
+            <option value="friends" ${p.privacy?.friendsVisibility === "friends" ? "selected" : ""}>${t("ಸ್ನೇಹಿತರು ಮಾತ್ರ")}</option>
+            <option value="onlyme" ${p.privacy?.friendsVisibility === "onlyme" ? "selected" : ""}>${t("ನಾನು ಮಾತ್ರ")}</option>
+          </select></div>
         <div class="field"><label for="setComments">${t("ಕಾಮೆಂಟ್\u200cಗಳು")}</label>
           <select id="setComments">
             <option value="everyone" ${p.privacy?.allowComments !== "friends" ? "selected" : ""}>${t("ಎಲ್ಲರೂ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು")}</option>
@@ -2925,6 +3259,16 @@ async function renderSettings() {
     </div>
     <div class="card center">
       <button class="btn btn-ghost" id="logoutBtn2">${t("ಲಾಗ್ಔಟ್")}</button>
+    </div>
+    <div class="card">
+      <h3>${t("ನಮ್ಮ ಬಗ್ಗೆ")}</h3>
+      <div class="about-rows">
+        <div class="about-row"><span>${t("ಇಮೇಲ್")}</span><a href="mailto:${KOSHA_CONTACT_EMAIL}">${KOSHA_CONTACT_EMAIL}</a></div>
+        <div class="about-row"><a href="#/privacy">${t("ಗೌಪ್ಯತಾ ನೀತಿ")}</a></div>
+        <div class="about-row"><a href="#/fair-use">${t("ನ್ಯಾಯಯುತ ಬಳಕೆ")}</a></div>
+        <div class="about-row"><a href="#/terms">${t("ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು")}</a></div>
+        <div class="about-row"><button class="btn btn-outline btn-sm" type="button" id="shareKoshaBtn">${t("ಕೋಶವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ")}</button></div>
+      </div>
     </div>`;
   $("#setUsername").addEventListener("input", (e) => {
     e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
@@ -2962,6 +3306,14 @@ async function renderSettings() {
   // ಭಾಷೆ ಬದಲಾಯಿಸಿ (Kosha ಭಾಷೆ).
   $("#langKnBtn").onclick = () => setLang("kn");
   $("#langEnBtn").onclick = () => setLang("en");
+  // ಕೋಶವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ (About us).
+  $("#shareKoshaBtn").onclick = async () => {
+    const url = "https://avigyani.com/kosha/";
+    if (navigator.share) {
+      try { await navigator.share({ title: "ಕೋಶ", text: t("ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ"), url }); return; } catch (e) { return; }
+    }
+    if (await copyLinkToClipboard(url)) toast(t("ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ"));
+  };
   $("#logoutBtn2").onclick = async () => { await signOut(auth); toast(t("ಲಾಗ್ಔಟ್ ಆಗಿದೆ")); location.hash = "#/"; };
   $("#settingsForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -3037,6 +3389,8 @@ async function renderSettings() {
         privacy: {
           profileVisibility: $("#setVisibility").value,
           allowComments: $("#setComments").value,
+          friendsVisibility: $("#setFriendsVisibility").value,
+          profileLocked: $("#setProfileLock").checked,
         },
       };
       if (newUsername !== oldUsername) {
@@ -3307,41 +3661,8 @@ async function renderFriends() {
   view.innerHTML = `
     <div class="card">
       <h2>${t("ಸ್ನೇಹಿತರು")}</h2>
-      <div class="field"><label for="userSearch">${t("ಬಳಕೆದಾರರನ್ನು ಹುಡುಕಿ")}</label>
-        <input id="userSearch" type="search" placeholder="${t("@ಬಳಕೆದಾರ ಹೆಸರು ಅಥವಾ ಹೆಸರು...")}" autocomplete="off">
-        <p class="hint">${t("ಬಳಕೆದಾರ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಿ.")}</p></div>
-      <div id="searchResults"></div>
-    </div>
-    <div class="card">
-      <h3>${t("ಬಂದಿರುವ ವಿನಂತಿಗಳು")}</h3>
       <div id="incomingList">${loadingHtml(t("ಲೋಡ್ ಆಗುತ್ತಿದೆ..."))}</div>
-    </div>
-    <div class="card">
-      <h3>${t("ನನ್ನ ಸ್ನೇಹಿತರು")}</h3>
-      <div id="friendsList">${loadingHtml(t("ಲೋಡ್ ಆಗುತ್ತಿದೆ..."))}</div>
     </div>`;
-
-  $("#userSearch").addEventListener("input", async (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    const box = $("#searchResults");
-    if (q.length < 2) { box.innerHTML = ""; return; }
-    box.innerHTML = `<p class="muted">${t("ಹುಡುಕುತ್ತಿದೆ...")}</p>`;
-    try {
-      const byUsername = await getDocs(query(collection(db, "users"), orderBy("username"), startAt(q), endAt(q + ""), limit(10)));
-      const byName = await getDocs(query(collection(db, "users"), orderBy("displayName"), startAt(q), endAt(q + ""), limit(10)));
-      const seen = new Map();
-      [...byUsername.docs, ...byName.docs].forEach((d) => {
-        if (d.id !== state.user.uid) seen.set(d.id, { uid: d.id, ...d.data() });
-      });
-      const results = [...seen.values()];
-      box.innerHTML = results.length ? results.map((u) => `
-        <div class="user-row">
-          ${avatarHtml(u, 40)}
-          <div class="who"><b>${esc(u.displayName)}</b><br><span class="muted small">@${esc(u.username)}${u.penName ? ` • ${esc(u.penName)}` : ""}</span></div>
-          <a class="btn btn-outline btn-sm" href="#/u/${esc(u.username)}">${t("ನೋಡಿ")}</a>
-        </div>`).join("") : `<p class="muted">${t("ಯಾರೂ ಸಿಗಲಿಲ್ಲ.")}</p>`;
-    } catch (err) { box.innerHTML = `<p class="muted">${t("ಹುಡುಕಲಾಗಲಿಲ್ಲ.")}</p>`; }
-  });
 
   // ಒಳಬರುವ ವಿನಂತಿಗಳು — orderBy ಇಲ್ಲ (composite index ಬೇಕಾಗುತ್ತದೆ);
   // ದಿನಾಂಕದಂತೆ client-side sort ಮಾಡಲಾಗಿದೆ.
@@ -3370,31 +3691,6 @@ async function renderFriends() {
       };
     });
   } catch (e) { $("#incomingList").innerHTML = `<p class="muted">${t("ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`; }
-
-  // ಸ್ನೇಹಿತರ ಪಟ್ಟಿ
-  try {
-    const qs = await getDocs(collection(db, "friends", state.user.uid, "list"));
-    const list = qs.docs.map((d) => ({ uid: d.id, ...d.data() }));
-    $("#friendsList").innerHTML = list.length ? list.map((f) => `
-      <div class="friend-row">
-        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((f.friendName || t("ಕ"))[0])}</span>
-        <div class="who"><b>${esc(f.friendName)}</b>${badgeHtml(f.friendUsername, 15)}<br><span class="muted small">@${esc(f.friendUsername || "")}</span></div>
-        <a class="btn btn-outline btn-sm" href="#/u/${esc(f.friendUsername || "")}">${t("ನೋಡಿ")}</a>
-        <button class="btn btn-ghost btn-sm" data-remove="${esc(f.uid)}">${t("ತೆಗೆಯಿರಿ")}</button>
-      </div>`).join("") : `<p class="muted">${t("ಇನ್ನೂ ಸ್ನೇಹಿತರಿಲ್ಲ. ಮೇಲಿನ ಹುಡುಕಾಟದಿಂದ ಸ್ನೇಹಿತರಾಗಿ!")}</p>`;
-    $("#friendsList").querySelectorAll("[data-remove]").forEach((b) => {
-      b.onclick = async () => {
-        if (!confirm(t("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?"))) return;
-        const batch = writeBatch(db);
-        batch.delete(doc(db, "friends", state.user.uid, "list", b.dataset.remove));
-        batch.delete(doc(db, "friends", b.dataset.remove, "list", state.user.uid));
-        await batch.commit();
-        state.friends.delete(b.dataset.remove);
-        toast(t("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ"));
-        route();
-      };
-    });
-  } catch (e) { $("#friendsList").innerHTML = `<p class="muted">${t("ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`; }
 }
 
 // ============================================================

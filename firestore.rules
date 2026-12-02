@@ -41,6 +41,11 @@ service cloud.firestore {
     }
     function canSeeProfile(userId) {
       let data = get(/databases/$(database)/documents/users/$(userId)).data;
+      // ಲಾಕ್: ಮಾಲೀಕರು ಅಥವಾ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ (ಹಳೆಯ ಪ್ರೊಫೈಲ್‌ಗಳಲ್ಲಿ
+      // profileLocked ಇಲ್ಲದಿದ್ದರೆ false ಎಂದು ಪರಿಗಣಿಸಿ).
+      if (data.get('privacy', {}).get('profileLocked', false)) {
+        return isOwner(userId) || isFriend(userId);
+      }
       return data.privacy.profileVisibility == 'public'
         || isOwner(userId)
         || isFriend(userId);
@@ -50,6 +55,14 @@ service cloud.firestore {
     function isKoshaOfficial() {
       return isSignedIn()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username in ['kosha_official', 'kosha_offical'];
+    }
+    // ಚಾಟ್: ಇಬ್ಬರು ಸ್ನೇಹಿತರಾಗಿದ್ದರೆ, ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರನ್ನು ಅನುಸರಿಸುತ್ತಿದ್ದರೆ,
+    // ಅಥವಾ ಇನ್ನೊಬ್ಬರು ಅನುಸರಿಸುತ್ತಿದ್ದರೆ ಮಾತ್ರ ಹೊಸ ಚಾಟ್ ರಚಿಸಬಹುದು.
+    function isConnected(uidA, uidB) {
+      return exists(/databases/$(database)/documents/friends/$(uidA)/list/$(uidB))
+        || exists(/databases/$(database)/documents/friends/$(uidB)/list/$(uidA))
+        || exists(/databases/$(database)/documents/follows/$(uidA + '_' + uidB))
+        || exists(/databases/$(database)/documents/follows/$(uidB + '_' + uidA));
     }
 
     // ---- ಬಳಕೆದಾರರ ಪ್ರೊಫೈಲ್‌ಗಳು ----
@@ -177,13 +190,18 @@ service cloud.firestore {
 
     // ---- ಚಾಟ್‌ಗಳು (1-to-1 ಇನ್‌ಬಾಕ್ಸ್) ----
     // doc id = ಇಬ್ಬರ uid ಗಳನ್ನು sort ಮಾಡಿ "_" ಸೇರಿಸಿದ್ದು; ಒಬ್ಬ ಜೋಡಿಗೆ ಒಂದೇ ಚಾಟ್.
+    // ಹೊಸ ಚಾಟ್: ಇಬ್ಬರು ಸ್ನೇಹಿತರಾಗಿರಬೇಕು ಅಥವಾ ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರನ್ನು ಅನುಸರಿಸುತ್ತಿರಬೇಕು
+    // (isConnected); ಹಳೆಯ ಚಾಟ್‌ಗಳು ಹಾಗೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ.
     // update ನಲ್ಲಿ ಕೊನೆಯ ಮೆಸೇಜ್ / ಓದದ ಎಣಿಕೆ / ಹೆಸರು-ಫೋಟೋ ಕ್ಷೇತ್ರಗಳು ಮಾತ್ರ ಬದಲಾಗಬಹುದು.
     match /chats/{chatId} {
       allow read: if isSignedIn()
         && request.auth.uid in resource.data.participants;
       allow create: if isSignedIn()
         && request.auth.uid in request.resource.data.participants
-        && request.resource.data.participants.size() == 2;
+        && request.resource.data.participants.size() == 2
+        && isConnected(
+             request.resource.data.participants[0],
+             request.resource.data.participants[1]);
       allow update: if isSignedIn()
         && request.auth.uid in resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys()
