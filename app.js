@@ -2137,7 +2137,7 @@ async function toggleLike(postId) {
       if (cur) state.postReactions.set(postId, cur);
     } catch (e) { cur = null; }
   }
-  await setReaction(postId, cur === "like" ? null : "like");
+  await setReaction(postId, cur ? null : "like");
 }
 
 async function sharePost(postId) {
