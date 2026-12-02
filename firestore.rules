@@ -18,6 +18,8 @@ rules_version = '2';
 //    ಪೋಸ್ಟ್ ಮಾಲೀಕರು ಅಳಿಸಬಹುದು.
 //  • ಸ್ನೇಹಿತರ ವಿನಂತಿ/ಪಟ್ಟಿ: ಸಂಬಂಧಪಟ್ಟ ಇಬ್ಬರಿಗೆ ಮಾತ್ರ ಗೋಚರ.
 //  • ಅಧಿಸೂಚನೆಗಳು: ಸ್ವೀಕರಿಸುವವರು ಮಾತ್ರ ಓದಬಹುದು; ಕಳುಹಿಸಿದವರು ಬರೆಯಬಹುದು.
+//  • ಚಾಟ್‌ಗಳು (ಇನ್‌ಬಾಕ್ಸ್): ಇಬ್ಬರು ಭಾಗವಹಿಸುವವರು ಮಾತ್ರ ಓದಬಹುದು/
+//    ಬರೆಯಬಹುದು; ಮೆಸೇಜ್ ಕಳುಹಿಸುವವರು ತಾವೇ ಆಗಿರಬೇಕು.
 //  • ಖಾತೆ ಅಳಿಸುವಾಗ ಮಾಲೀಕರು ತಮ್ಮ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬಹುದು.
 //  • ಕಥೆಗಳು (stories): ಎಲ್ಲರೂ ಓದಬಹುದು; ತಮ್ಮದೇ ಕಥೆಯನ್ನು
 //    ರಚಿಸಬಹುದು/ಅಳಿಸಬಹುದು. (24 ಗಂಟೆ ಅವಧಿ ಮುಗಿದ ಕಥೆಗಳನ್ನು
@@ -132,6 +134,29 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if isSignedIn()
         && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+
+    // ---- ಚಾಟ್‌ಗಳು (1-to-1 ಇನ್‌ಬಾಕ್ಸ್) ----
+    // doc id = ಇಬ್ಬರ uid ಗಳನ್ನು sort ಮಾಡಿ "_" ಸೇರಿಸಿದ್ದು; ಒಬ್ಬ ಜೋಡಿಗೆ ಒಂದೇ ಚಾಟ್.
+    // update ನಲ್ಲಿ ಕೊನೆಯ ಮೆಸೇಜ್ / ಓದದ ಎಣಿಕೆ / ಹೆಸರು-ಫೋಟೋ ಕ್ಷೇತ್ರಗಳು ಮಾತ್ರ ಬದಲಾಗಬಹುದು.
+    match /chats/{chatId} {
+      allow read: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2;
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['lastMessage', 'lastMessageAt', 'lastMessageBy', 'unread', 'participantNames', 'participantPhotos']);
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isSignedIn()
+          && request.resource.data.senderId == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      }
     }
   }
 }

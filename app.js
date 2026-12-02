@@ -49,6 +49,10 @@ let pendingMfaResolver = null;
 // Bell badge ಗಾಗಿ ಅಧಿಸೂಚನೆ listener (unsubscribe ಕಾರ್ಯ).
 let notifUnsub = null;
 
+// ಇನ್‌ಬಾಕ್ಸ್ badge ಗಾಗಿ ಚಾಟ್ listener + ಚಾಟ್ ಪುಟದ ಮೆಸೇಜ್ listener.
+let inboxUnsub = null;
+let chatUnsub = null;
+
 // Auth error code → ಕನ್ನಡ ಸಂದೇಶ.
 function authErrorText(e) {
   const map = {
@@ -145,7 +149,7 @@ function requireAuth() {
 // ---------------- ಅಧಿಸೂಚನೆ ಸಹಾಯಕ ----------------
 // ವಿಫಲವಾದರೆ ಮುಖ್ಯ ಕ್ರಿಯೆಗೆ (like/comment/ಸ್ನೇಹ) ತೊಂದರೆ ಆಗುವುದಿಲ್ಲ —
 // fire-and-forget: ತನ್ನದೇ ಕ್ರಿಯೆಗೆ ಅಧಿಸೂಚನೆ ಹೋಗುವುದಿಲ್ಲ.
-async function sendNotification(toUid, type, text, postId) {
+async function sendNotification(toUid, type, text, postId, chatId) {
   if (!toUid || !state.user || toUid === state.user.uid) return;
   try {
     await addDoc(collection(db, "notifications"), {
@@ -155,6 +159,7 @@ async function sendNotification(toUid, type, text, postId) {
       type,
       text,
       postId: postId || null,
+      chatId: chatId || null,
       createdAt: serverTimestamp(),
       read: false,
     });
@@ -164,14 +169,20 @@ async function sendNotification(toUid, type, text, postId) {
 // ---------------- ಚಿತ್ರ ಸಂಸ್ಕರಣೆ (client-side resize + compress) ----------------
 function loadImageFile(file) {
   return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unsupported-format")); };
+    img.src = url;
   });
 }
 
 async function processImage(file, maxDim = 1200) {
+  // HEIC/HEIF ಫೋಟೋಗಳು (iPhone) ಬಹಳಷ್ಟು browser ಗಳಲ್ಲಿ <img> ನಲ್ಲಿ ತೆರೆಯುವುದಿಲ್ಲ.
+  const type = (file.type || "").toLowerCase();
+  if (type === "image/heic" || type === "image/heif" || /\.hei[cf]$/i.test(file.name || "")) {
+    throw new Error("unsupported-format");
+  }
   const img = await loadImageFile(file);
   const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
   const w = Math.max(1, Math.round(img.width * scale));
@@ -179,8 +190,10 @@ async function processImage(file, maxDim = 1200) {
   const canvas = document.createElement("canvas");
   canvas.width = w; canvas.height = h;
   canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-  URL.revokeObjectURL(img.src);
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  return new Promise((resolve, reject) => canvas.toBlob((b) => {
+    if (b) resolve(b);
+    else reject(new Error("image-read-failed"));
+  }, "image/jpeg", 0.82));
 }
 
 // ---------------- ಫೋಟೋ ಅಪ್‌ಲೋಡ್ (Cloudinary, unsigned) ----------------
@@ -249,6 +262,34 @@ async function canViewProfile(profileUser, viewerUid) {
   return areFriends(viewerUid, profileUser.uid);
 }
 
+// ---------------- ಇನ್‌ಬಾಕ್ಸ್ (1-to-1 ಚಾಟ್) ----------------
+// ಒಬ್ಬ ಜೋಡಿಗೆ ಒಂದೇ ಚಾಟ್: doc id = ಇಬ್ಬರ uid ಗಳನ್ನು sort ಮಾಡಿ "_" ಸೇರಿಸಿದ್ದು.
+function chatIdFor(a, b) { return [a, b].sort().join("_"); }
+
+function stopChatListener() {
+  if (chatUnsub) { chatUnsub(); chatUnsub = null; }
+}
+
+// ಇನ್‌ಬಾಕ್ಸ್ badge: ನನ್ನ ಎಲ್ಲಾ ಚಾಟ್‌ಗಳ ಓದದ ಮೆಸೇಜ್‌ಗಳ ಒಟ್ಟು ಎಣಿಕೆ (live).
+// array-contains ಮಾತ್ರ — composite index ಬೇಡ; ಮೊತ್ತವನ್ನು client ನಲ್ಲೇ ಲೆಕ್ಕ.
+function startInboxListener() {
+  if (inboxUnsub) { inboxUnsub(); inboxUnsub = null; }
+  if (!state.user) return;
+  const q = query(collection(db, "chats"), where("participants", "array-contains", state.user.uid));
+  inboxUnsub = onSnapshot(q, (snap) => {
+    const badge = $("#inboxBadge");
+    if (!badge) return;
+    let n = 0;
+    snap.forEach((d) => { n += d.data().unread?.[state.user.uid] || 0; });
+    badge.textContent = n > 9 ? "9+" : String(n);
+    badge.hidden = n === 0;
+  }, () => {});
+}
+
+function stopInboxListener() {
+  if (inboxUnsub) { inboxUnsub(); inboxUnsub = null; }
+}
+
 // ---------------- Router ----------------
 const routes = [
   { re: /^#\/?$/, fn: renderHome, nav: "feed", page: "feed" },
@@ -259,6 +300,8 @@ const routes = [
   { re: /^#\/friends$/, fn: renderFriends, nav: "friends", page: "friends" },
   { re: /^#\/settings$/, fn: renderSettings, nav: "profile", page: "settings" },
   { re: /^#\/notifications$/, fn: renderNotifications, nav: "", page: "notifications" },
+  { re: /^#\/inbox$/, fn: renderInbox, nav: "inbox", page: "inbox" },
+  { re: /^#\/chat\/([\w-]+)$/, fn: (m) => renderChat(m[1]), nav: "inbox", page: "chat" },
   { re: /^#\/create$/, fn: renderCreate, nav: "create", page: "create" },
   { re: /^#\/login$/, fn: renderLogin, nav: "", page: "login" },
   { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "", page: "setup" },
@@ -266,7 +309,7 @@ const routes = [
 
 // ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಶೈಲಿ (body.page-* class) — styles.css ನೋಡಿ.
 // page-* class ಗಳನ್ನು ಬದಲಾಯಿಸುವಾಗ ಹಳೆಯ ಎಲ್ಲಾ class ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಿ.
-const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications"];
+const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications", "page-inbox", "page-chat"];
 function setPageClass(page) {
   document.body.classList.remove(...PAGE_CLASSES);
   if (page) document.body.classList.add(`page-${page}`);
@@ -279,6 +322,8 @@ function setActiveNav(nav) {
 }
 
 async function route() {
+  // ಚಾಟ್ ಪುಟದಿಂದ ಹೊರಹೋದರೆ ಮೆಸೇಜ್ listener ನಿಲ್ಲಿಸಿ (ಹಳೆಯ DOM ಗೆ ಬರೆಯುವುದು ಬೇಡ).
+  stopChatListener();
   // ಲಾಗಿನ್ ಪರದೆಯ full-screen ಶೈಲಿಯನ್ನು ಪ್ರತಿ route ನಲ್ಲೂ ಮೊದಲು ತೆಗೆದುಹಾಕಿ;
   // renderLogin ಅಗತ್ಯವಿದ್ದರೆ ಅದನ್ನು ಮತ್ತೆ ಹಾಕುತ್ತದೆ.
   document.body.classList.remove("login-screen");
@@ -334,6 +379,10 @@ function renderTopActions() {
   if (!isFirebaseConfigured) { el.innerHTML = ""; return; }
   if (state.user && state.profile) {
     el.innerHTML = `
+      <button class="bell-btn" id="inboxBtn" type="button" title="ಇನ್‌ಬಾಕ್ಸ್" aria-label="ಇನ್‌ಬಾಕ್ಸ್">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="bell-badge" id="inboxBadge" hidden>0</span>
+      </button>
       <button class="bell-btn" id="bellBtn" type="button" title="ಅಧಿಸೂಚನೆಗಳು" aria-label="ಅಧಿಸೂಚನೆಗಳು">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
         <span class="bell-badge" id="bellBadge" hidden>0</span>
@@ -347,6 +396,7 @@ function renderTopActions() {
         </div>
       </div>`;
     $("#bellBtn").onclick = () => { location.hash = "#/notifications"; };
+    $("#inboxBtn").onclick = () => { location.hash = "#/inbox"; };
     $("#avatarBtn").onclick = () => {
       const dd = $("#avatarDropdown");
       dd.hidden = !dd.hidden;
@@ -410,9 +460,11 @@ if (isFirebaseConfigured) {
       }
     } else {
       stopNotifListener();
+      stopInboxListener();
     }
     renderTopActions();
     startNotifListener();
+    startInboxListener();
     route();
   });
 }
@@ -1293,7 +1345,7 @@ async function renderNotifications() {
     const box = $("#notifList");
     if (!list.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಅಧಿಸೂಚನೆಯೂ ಇಲ್ಲ.</p>`; return; }
     box.innerHTML = list.map((n) => `
-      <div class="notif ${n.read ? "" : "unread"}" data-notif="${esc(n.id)}" data-post="${esc(n.postId || "")}" data-type="${esc(n.type || "")}">
+      <div class="notif ${n.read ? "" : "unread"}" data-notif="${esc(n.id)}" data-post="${esc(n.postId || "")}" data-chat="${esc(n.chatId || "")}" data-type="${esc(n.type || "")}">
         <span class="notif-dot" aria-hidden="true"></span>
         <div class="notif-body">
           <div class="notif-text">${esc(n.text || "")}</div>
@@ -1305,6 +1357,7 @@ async function renderNotifications() {
         try { await updateDoc(doc(db, "notifications", el.dataset.notif), { read: true }); } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
         el.classList.remove("unread");
         if (el.dataset.post) location.hash = `#/post/${el.dataset.post}`;
+        else if (el.dataset.chat) location.hash = `#/chat/${el.dataset.chat}`;
         else if ((el.dataset.type || "").startsWith("friend")) location.hash = "#/friends";
       };
     });
@@ -1312,6 +1365,145 @@ async function renderNotifications() {
     console.error(e);
     $("#notifList").innerHTML = `<p class="muted">ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
   }
+}
+
+// ============================================================
+// ಇನ್‌ಬಾಕ್ಸ್ (1-to-1 ಮೆಸೇಜ್‌ಗಳು)
+// ============================================================
+async function renderInbox() {
+  if (!requireAuth()) return;
+  view.innerHTML = `
+    <div class="card">
+      <h2>ಇನ್‌ಬಾಕ್ಸ್</h2>
+      <div id="inboxList">${skeletonHtml(3)}</div>
+    </div>`;
+  try {
+    const snap = await getDocs(query(collection(db, "chats"), where("participants", "array-contains", state.user.uid)));
+    const list = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => {
+        const ta = a.lastMessageAt?.toDate ? a.lastMessageAt.toDate().getTime() : 0;
+        const tb = b.lastMessageAt?.toDate ? b.lastMessageAt.toDate().getTime() : 0;
+        return tb - ta;
+      });
+    const box = $("#inboxList");
+    if (!list.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಸ್ನೇಹಿತರ ಪ್ರೊಫೈಲ್ ನಿಂದ ಮೆಸೇಜ್ ಮಾಡಿ.</p>`; return; }
+    box.innerHTML = list.map((c) => {
+      const otherUid = (c.participants || []).find((u) => u !== state.user.uid) || "";
+      const name = c.participantNames?.[otherUid] || "ಯಾರೋ";
+      const photo = c.participantPhotos?.[otherUid] || "";
+      const unread = c.unread?.[state.user.uid] || 0;
+      return `
+      <div class="chat-row ${unread ? "unread" : ""}" data-chat="${esc(c.id)}">
+        ${avatarHtml({ displayName: name, photoURL: photo }, 46)}
+        <div class="chat-body">
+          <div class="chat-name">${esc(name)}</div>
+          <div class="chat-last">${esc(c.lastMessage || "")}</div>
+        </div>
+        <div class="chat-meta">
+          <span class="post-time">${timeAgo(c.lastMessageAt)}</span>
+          ${unread ? `<span class="chat-unread">${unread > 9 ? "9+" : unread}</span>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-chat]").forEach((el) => {
+      el.onclick = () => { location.hash = `#/chat/${el.dataset.chat}`; };
+    });
+  } catch (e) {
+    console.error(e);
+    $("#inboxList").innerHTML = `<p class="muted">ಇನ್‌ಬಾಕ್ಸ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
+  }
+}
+
+async function renderChat(chatId) {
+  if (!requireAuth()) return;
+  stopChatListener();
+  const me = state.user.uid;
+  const parts = String(chatId || "").split("_");
+  if (parts.length !== 2 || !parts.includes(me)) {
+    view.innerHTML = errorCard("ಈ ಚಾಟ್ ನಿಮಗೆ ಲಭ್ಯವಿಲ್ಲ.");
+    return;
+  }
+  const otherUid = parts.find((u) => u !== me);
+  view.innerHTML = `
+    <div class="card">
+      <div id="chatHead">${loadingHtml()}</div>
+      <div class="chat-box" id="chatBox"></div>
+      <form class="chat-form" id="chatForm">
+        <input id="chatInput" maxlength="1000" placeholder="ಮೆಸೇಜ್ ಬರೆಯಿರಿ..." autocomplete="off">
+        <button class="btn" type="submit">ಕಳುಹಿಸಿ</button>
+      </form>
+    </div>`;
+  // ಇನ್ನೊಬ್ಬರ ವಿವರ
+  let other = null;
+  try {
+    const snap = await getDoc(doc(db, "users", otherUid));
+    if (snap.exists()) other = { uid: otherUid, ...snap.data() };
+  } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+  $("#chatHead").innerHTML = `
+    <div class="chat-head">
+      <a href="#/inbox">‹ ಹಿಂದೆ</a>
+      ${avatarHtml(other || { displayName: "ಯಾರೋ" }, 42)}
+      <div><b>${esc(other?.displayName || "ಯಾರೋ")}</b>${other?.username ? `<div class="uname muted">@${esc(other.username)}</div>` : ""}</div>
+    </div>`;
+  // ನನ್ನ ಓದದ ಎಣಿಕೆ 0 ಮಾಡಿ (ಚಾಟ್ ಇದ್ದರೆ ಮಾತ್ರ)
+  try {
+    const chatSnap = await getDoc(doc(db, "chats", chatId));
+    if (chatSnap.exists() && (chatSnap.data().unread?.[me] || 0) > 0) {
+      await updateDoc(doc(db, "chats", chatId), { [`unread.${me}`]: 0 });
+    }
+  } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+  // ಮೆಸೇಜ್‌ಗಳು (live)
+  const box = $("#chatBox");
+  box.innerHTML = `<p class="muted">ಮೆಸೇಜ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...</p>`;
+  const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
+  chatUnsub = onSnapshot(q, (snap) => {
+    const msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!msgs.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಮೊದಲ ಮೆಸೇಜ್ ಕಳುಹಿಸಿ.</p>`; return; }
+    box.innerHTML = msgs.map((m) => {
+      const mine = m.senderId === me;
+      return `<div class="msg ${mine ? "mine" : "theirs"}">${esc(m.text || "")}<div class="msg-time">${timeAgo(m.createdAt)}</div></div>`;
+    }).join("");
+    box.scrollIntoView({ block: "end" });
+  }, () => { box.innerHTML = `<p class="muted">ಮೆಸೇಜ್‌ಗಳು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`; });
+  $("#chatForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const input = $("#chatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    try {
+      const chatRef = doc(db, "chats", chatId);
+      const chatSnap = await getDoc(chatRef);
+      if (!chatSnap.exists()) {
+        await setDoc(chatRef, {
+          participants: [me, otherUid].sort(),
+          participantNames: { [me]: state.profile.displayName, [otherUid]: other?.displayName || "ಯಾರೋ" },
+          participantPhotos: { [me]: state.profile.photoURL || "", [otherUid]: other?.photoURL || "" },
+          lastMessage: "",
+          lastMessageAt: serverTimestamp(),
+          lastMessageBy: "",
+          unread: { [me]: 0, [otherUid]: 0 },
+        });
+      }
+      await addDoc(collection(db, "chats", chatId, "messages"), {
+        senderId: me,
+        text: text.slice(0, 1000),
+        createdAt: serverTimestamp(),
+      });
+      await updateDoc(chatRef, {
+        lastMessage: text.slice(0, 200),
+        lastMessageAt: serverTimestamp(),
+        lastMessageBy: me,
+        [`unread.${otherUid}`]: increment(1),
+      });
+      sendNotification(otherUid, "message", `${state.profile.displayName} ನಿಮಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದ್ದಾರೆ`, null, chatId);
+    } catch (err) {
+      console.error(err);
+      toast("ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      input.value = text;
+    }
+  };
 }
 
 // ============================================================
@@ -1416,6 +1608,12 @@ async function renderProfile(uid, usernameHint = "") {
       <a class="btn btn-ghost btn-sm" href="#/friends">ನನ್ನ ಸ್ನೇಹಿತರು</a>`;
   } else if (state.user) {
     await renderFriendAction(actions, uid, userDoc);
+    const msgBtn = document.createElement("button");
+    msgBtn.className = "btn btn-sm";
+    msgBtn.type = "button";
+    msgBtn.textContent = "ಮೆಸೇಜ್";
+    msgBtn.onclick = () => { location.hash = `#/chat/${chatIdFor(state.user.uid, uid)}`; };
+    actions.appendChild(msgBtn);
   }
   $("#profilePosts").addEventListener("click", onFeedClick);
 }
@@ -1513,7 +1711,8 @@ async function renderSettings() {
       <form id="settingsForm">
         <div class="field"><label>ಪ್ರೊಫೈಲ್ ಫೋಟೋ</label>
           <div class="row">${avatarHtml(p, 56)}<input id="avatarFile" type="file" accept="image/*"></div>
-          <p class="hint">ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.</p></div>
+          <p class="hint">ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.</p>
+          <p class="error" id="avatarError" hidden></p></div>
         <div class="field"><label for="setDisplayName">ಹೆಸರು</label>
           <input id="setDisplayName" required maxlength="60" value="${esc(p.displayName)}"></div>
         <div class="field"><label for="setUsername">ಬಳಕೆದಾರ ಹೆಸರು</label>
@@ -1575,11 +1774,32 @@ async function renderSettings() {
   $("#setUsername").addEventListener("input", (e) => {
     e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
   });
+  // ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದ ಕೂಡಲೇ ಅದನ್ನು avatar ಜಾಗದಲ್ಲಿ ತೋರಿಸಿ (live preview).
+  let avatarPreviewUrl = null;
+  $("#avatarFile").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    const slot = $("#avatarFile").closest(".row");
+    if (!slot) return;
+    if (avatarPreviewUrl) { URL.revokeObjectURL(avatarPreviewUrl); avatarPreviewUrl = null; }
+    if (!f) return;
+    avatarPreviewUrl = URL.createObjectURL(f);
+    const old = slot.querySelector(".avatar, .avatar-initial");
+    if (old) {
+      const img = document.createElement("img");
+      img.className = "avatar";
+      img.style.cssText = "width:56px;height:56px";
+      img.src = avatarPreviewUrl;
+      img.alt = "";
+      old.replaceWith(img);
+    }
+  });
   $("#logoutBtn2").onclick = async () => { await signOut(auth); toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ"); location.hash = "#/"; };
   $("#settingsForm").onsubmit = async (e) => {
     e.preventDefault();
     const newUsername = $("#setUsername").value.trim().toLowerCase();
     const errEl = $("#setUsernameError");
+    const avatarErr = $("#avatarError");
+    avatarErr.hidden = true;
     if (newUsername.length < 3) { errEl.textContent = "ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."; errEl.hidden = false; return; }
     const btn = $("#saveSettingsBtn");
     btn.disabled = true;
@@ -1591,7 +1811,23 @@ async function renderSettings() {
         try {
           const blob = await processImage(file, 600);
           photoURL = await uploadImage(blob, "kosha/avatars");
-        } catch (err) { handleUploadError(err); }
+        } catch (err) {
+          // ಪ್ರೊಫೈಲ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾದರೆ ಉಳಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ —
+          // ಹಳೆಯ ಫೋಟೋದೊಂದಿಗೆ "ಉಳಿಸಲಾಗಿದೆ" ಎಂದು ತೋರಿಸುವುದು ತಪ್ಪು (silent failure).
+          console.error(err);
+          const msg = err && err.message === "unsupported-format"
+            ? "ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ"
+            : err && err.message === "image-read-failed"
+              ? "ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ"
+              : err && err.message === "cloudinary-not-configured"
+                ? "ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"
+                : "ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ";
+          avatarErr.textContent = msg;
+          avatarErr.hidden = false;
+          toast(msg);
+          btn.disabled = false;
+          return;
+        }
       }
       const updated = {
         displayName: $("#setDisplayName").value.trim(),
