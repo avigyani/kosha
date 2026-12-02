@@ -7,7 +7,7 @@ import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
 import { cloudinaryConfig, isCloudinaryConfigured } from "./cloudinary-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword,
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail,
   setPersistence, browserLocalPersistence, updatePassword,
   EmailAuthProvider, reauthenticateWithCredential,
@@ -451,10 +451,24 @@ function renderLogin() {
     } catch (e) { showAuthError(e); }
   };
   $("#googleBtn").onclick = async () => {
+    const provider = new GoogleAuthProvider();
     try {
-      // Popup ಫೋನ್‌ನಲ್ಲಿ ನಂಬಲರ್ಹವಲ್ಲ — redirect flow ಬಳಸಿ (Google ಗೆ ಹೋಗಿ ವಾಪಸ್ ಬರುತ್ತದೆ).
-      await signInWithRedirect(auth, new GoogleAuthProvider());
-    } catch (e) { showAuthError(e); }
+      // ಮೊದಲು popup — ಒಂದೇ tab ನಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ, redirect ನಂತೆ ವಾಪಸ್ ಬರುವ
+      // ದಾರಿಯಲ್ಲಿ login ಕಳೆದುಹೋಗುವುದಿಲ್ಲ. (ಹಿಂದೆ popup ಆಗದಿದ್ದುದು domain
+      // ಅನುಮತಿ ಇಲ್ಲದ್ದರಿಂದ — ಈಗ avigyani.com authorized ಆಗಿದೆ.)
+      await signInWithPopup(auth, provider);
+    } catch (e) {
+      if (e.code === "auth/popup-blocked" || e.code === "auth/popup-closed-by-user" ||
+          e.code === "auth/cancelled-popup-request" ||
+          e.code === "auth/operation-not-supported-in-this-environment") {
+        // ಈ phone ನಲ್ಲಿ popup ಆಗಲಿಲ್ಲ — redirect ಮೂಲಕ ಪ್ರಯತ್ನಿಸಿ.
+        try {
+          await signInWithRedirect(auth, provider);
+        } catch (e2) { showAuthError(e2); }
+      } else {
+        showAuthError(e);
+      }
+    }
   };
   $("#emailForm").onsubmit = async (e) => {
     e.preventDefault();
