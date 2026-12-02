@@ -329,7 +329,7 @@ function heroHtml() {
     <div class="hero">
       ${KOSHA_LOGO ? `<img class="hero-logo-img" src="${KOSHA_LOGO}" alt="ಕೋಶ">` : ""}
       <div class="logo-big">ಕೋಶ</div>
-      <p class="tagline">ಅಧ್ಯಾಯ ಒಂದು</p>
+      <p class="tagline">ಒಂದು ಅಧ್ಯಾಯ</p>
       <p class="hero-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
       <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
     </div>`;
@@ -409,7 +409,7 @@ function renderLogin() {
         <div class="login-anim a1">
           ${KOSHA_LOGO ? `<img class="login-logo-img" src="${KOSHA_LOGO}" alt="ಕೋಶ">` : ""}
         <div class="login-logo">ಕೋಶ</div>
-          <p class="login-tagline">ಅಧ್ಯಾಯ ಒಂದು</p>
+          <p class="login-tagline">ಒಂದು ಅಧ್ಯಾಯ</p>
           <p class="login-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
         </div>
         <div class="login-anim a2" style="margin-top:20px">

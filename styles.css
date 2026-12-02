@@ -155,7 +155,7 @@ input[type="file"] { padding: 6px 0; }
   font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
   font-size: 56px; font-weight: 700; color: var(--accent-dark); line-height: 1;
 }
-.hero .tagline { font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 22px; font-weight: 700; color: var(--accent-dark); margin-top: 8px; }
+.hero .tagline { font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 22px; font-weight: 600; color: var(--accent-dark); margin-top: 4px; line-height: 1.9; }
 .hero .hero-subtitle { font-size: 16px; color: var(--ink-soft); margin-top: 4px; }
 .feature-list { list-style: none; padding: 0; margin: 12px 0; }
 .feature-list li { padding: 7px 0 7px 28px; position: relative; border-bottom: 1px dashed var(--line); }
@@ -413,7 +413,7 @@ body.login-screen #setupBanner { display: none; }
   padding: 6px 0 4px;
   color: #0F4C4C;
 }
-.login-tagline { text-align: center; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 21px; font-weight: 700; color: var(--teal-dark); margin: 8px 0 0; letter-spacing: .5px; }
+.login-tagline { text-align: center; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 21px; font-weight: 600; color: var(--teal-dark); margin: 4px 0 8px; line-height: 1.9; }
 .login-subtitle { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 4px 0 0; }
 /* ಹಂತ ಹಂತವಾಗಿ ಮೇಲೆ ಬರುವ entrance */
 .login-anim { opacity: 0; animation: riseIn .55s cubic-bezier(.22, .9, .3, 1) forwards; }
