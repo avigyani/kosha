@@ -56,8 +56,10 @@ service cloud.firestore {
     // ---- ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ (ಅನನ್ಯತೆ) ----
     match /usernames/{username} {
       allow read: if true;
+      // ಕಾಯ್ದಿರಿಸಿದ ಹೆಸರುಗಳನ್ನು (ಅಧಿಕೃತ ಅನುಕರಣೆ ತಡೆಯಲು) ಯಾರೂ ತೆಗೆದುಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.
       allow create: if isSignedIn()
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && !(username in ['kosha', 'kosha_official', 'koshaoffical']);
       allow update: if isSignedIn()
         && (request.resource.data.uid == request.auth.uid
           || resource.data.uid == request.auth.uid);
@@ -148,7 +150,7 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && request.auth.uid in resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['lastMessage', 'lastMessageAt', 'lastMessageBy', 'unread', 'participantNames', 'participantPhotos']);
+             .hasOnly(['lastMessage', 'lastMessageAt', 'lastMessageBy', 'unread', 'participantNames', 'participantPhotos', 'participantUsernames']);
       allow delete: if isSignedIn()
         && request.auth.uid in resource.data.participants;
 

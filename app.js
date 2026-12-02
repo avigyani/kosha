@@ -124,6 +124,35 @@ function avatarHtml(user, size = 42) {
   return `<span class="avatar-initial" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${esc(initial)}</span>`;
 }
 
+// ---------- Verified badge (FB ತರಹ) ----------
+// Official profile: @kosha_offical — yellow badge. Verified profiles: blue badge.
+// ಬಳಕೆದಾರ ಹೆಸರು ಬದಲಾಯಿಸಿದರೆ badge ಹೋಗುತ್ತದೆ — ಹೊಸ ಹೆಸರನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಬೇಕು.
+const OFFICIAL_USERNAMES = ["kosha_offical"];
+const VERIFIED_USERNAMES = [];
+function badgeFor(username) {
+  if (!username) return null;
+  const u = String(username).toLowerCase();
+  if (OFFICIAL_USERNAMES.includes(u)) return "official";
+  if (VERIFIED_USERNAMES.includes(u)) return "verified";
+  return null;
+}
+function badgeHtml(username, size = 16) {
+  const kind = badgeFor(username);
+  if (!kind) return "";
+  const fill = kind === "official" ? "#FACC15" : "#1877F2";
+  const check = kind === "official" ? "#000000" : "#FFFFFF";
+  const title = kind === "official" ? "Kosha Official" : "Verified";
+  return `<span class="v-badge v-${kind}" title="${title}"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-label="${title}"><circle cx="12" cy="12" r="11" fill="${fill}"/><path d="M6.5 12.5l3.5 3.5L17.5 8.5" fill="none" stroke="${check}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+}
+
+// ---------- ಕಾಯ್ದಿರಿಸಿದ ಬಳಕೆದಾರ ಹೆಸರುಗಳು ----------
+// ಇವುಗಳನ್ನು ಯಾರೂ ತೆಗೆದುಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ (ಅಧಿಕೃತ ಹೆಸರಿನ ಅನುಕರಣೆ ತಡೆಯಲು).
+// @kosha_offical ಇದರಲ್ಲಿ ಇಲ್ಲ — ಅದನ್ನು ಅವನು ಸ್ವತಃ ರಚಿಸಬೇಕು.
+const RESERVED_USERNAMES = ["kosha", "kosha_official", "koshaoffical"];
+function isUsernameReserved(username) {
+  return RESERVED_USERNAMES.includes(String(username || "").toLowerCase());
+}
+
 function needsSetup() {
   if (isFirebaseConfigured) return false;
   toast("Firebase setup ಬಾಕಿ ಇದೆ — ಕೆಳಗಿನ ಹಂತಗಳನ್ನು ನೋಡಿ");
@@ -735,6 +764,12 @@ async function renderProfileSetup() {
     const btn = $("#saveBtn");
     btn.disabled = true;
     try {
+      if (isUsernameReserved(username)) {
+        errEl.textContent = "ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+        errEl.hidden = false;
+        btn.disabled = false;
+        return;
+      }
       if (!(await isUsernameFree(username))) {
         errEl.textContent = "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
         errEl.hidden = false;
@@ -817,7 +852,7 @@ function postCardHtml(p) {
   <article class="card post-card" data-post="${esc(p.id)}">
     <div class="post-author">
       ${avatarHtml({ displayName: p.authorName, photoURL: p.authorPhoto })}
-      <div class="who"><b>${esc(p.authorName)}</b><br><span class="uname">@${esc(p.authorUsername || "")} • <span class="post-time">${timeAgo(p.createdAt)}</span></span></div>
+      <div class="who"><b>${esc(p.authorName)}</b>${badgeHtml(p.authorUsername, 15)}<br><span class="uname">@${esc(p.authorUsername || "")} • <span class="post-time">${timeAgo(p.createdAt)}</span></span></div>
     </div>
     <span class="cat-badge">${esc(CATEGORIES[p.category] || p.category || "")}</span>
     <h3 class="post-title">${esc(p.title)}</h3>
@@ -1222,7 +1257,7 @@ async function renderPost(postId) {
     <div class="card">
       <div class="post-author">
         <a href="#/u/${esc(post.authorUsername || "")}">${avatarHtml({ displayName: post.authorName, photoURL: post.authorPhoto })}</a>
-        <div class="who"><b><a href="#/u/${esc(post.authorUsername || "")}" style="color:inherit">${esc(post.authorName)}</a></b><br>
+        <div class="who"><b><a href="#/u/${esc(post.authorUsername || "")}" style="color:inherit">${esc(post.authorName)}</a></b>${badgeHtml(post.authorUsername, 15)}<br>
         <span class="uname">@${esc(post.authorUsername || "")} • <span class="post-time">${timeAgo(post.createdAt)}</span></span></div>
       </div>
       <span class="cat-badge">${esc(CATEGORIES[post.category] || post.category || "")}</span>
@@ -1248,7 +1283,7 @@ async function renderPost(postId) {
           <div class="comment">
             ${avatarHtml({ displayName: c.authorName }, 34)}
             <div class="comment-body">
-              <div class="c-head"><b>${esc(c.authorName)}</b> • <span class="post-time">${timeAgo(c.createdAt)}</span></div>
+              <div class="c-head"><b>${esc(c.authorName)}</b>${badgeHtml(c.authorUsername, 14)} • <span class="post-time">${timeAgo(c.createdAt)}</span></div>
               <div class="c-text">${esc(c.text)}</div>
             </div>
           </div>`).join("") : `<p class="muted">ಇನ್ನೂ ಯಾವ ಕಾಮೆಂಟ್ ಇಲ್ಲ. ಮೊದಲ ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ!</p>`}
@@ -1295,6 +1330,7 @@ async function renderPost(postId) {
         await addDoc(collection(db, "posts", postId, "comments"), {
           authorId: state.user.uid,
           authorName: state.profile.displayName,
+          authorUsername: state.profile.username,
           text,
           createdAt: serverTimestamp(),
         });
@@ -1397,7 +1433,7 @@ async function renderInbox() {
       <div class="chat-row ${unread ? "unread" : ""}" data-chat="${esc(c.id)}">
         ${avatarHtml({ displayName: name, photoURL: photo }, 46)}
         <div class="chat-body">
-          <div class="chat-name">${esc(name)}</div>
+          <div class="chat-name">${esc(name)}${badgeHtml(c.participantUsernames?.[otherUid], 15)}</div>
           <div class="chat-last">${esc(c.lastMessage || "")}</div>
         </div>
         <div class="chat-meta">
@@ -1444,7 +1480,7 @@ async function renderChat(chatId) {
     <div class="chat-head">
       <a href="#/inbox">‹ ಹಿಂದೆ</a>
       ${avatarHtml(other || { displayName: "ಯಾರೋ" }, 42)}
-      <div><b>${esc(other?.displayName || "ಯಾರೋ")}</b>${other?.username ? `<div class="uname muted">@${esc(other.username)}</div>` : ""}</div>
+      <div><b>${esc(other?.displayName || "ಯಾರೋ")}</b>${badgeHtml(other?.username, 18)}${other?.username ? `<div class="uname muted">@${esc(other.username)}</div>` : ""}</div>
     </div>`;
   // ನನ್ನ ಓದದ ಎಣಿಕೆ 0 ಮಾಡಿ (ಚಾಟ್ ಇದ್ದರೆ ಮಾತ್ರ)
   try {
@@ -1480,6 +1516,7 @@ async function renderChat(chatId) {
           participants: [me, otherUid].sort(),
           participantNames: { [me]: state.profile.displayName, [otherUid]: other?.displayName || "ಯಾರೋ" },
           participantPhotos: { [me]: state.profile.photoURL || "", [otherUid]: other?.photoURL || "" },
+          participantUsernames: { [me]: state.profile.username || "", [otherUid]: other?.username || "" },
           lastMessage: "",
           lastMessageAt: serverTimestamp(),
           lastMessageBy: "",
@@ -1496,6 +1533,7 @@ async function renderChat(chatId) {
         lastMessageAt: serverTimestamp(),
         lastMessageBy: me,
         [`unread.${otherUid}`]: increment(1),
+        [`participantUsernames.${me}`]: state.profile.username || "",
       });
       sendNotification(otherUid, "message", `${state.profile.displayName} ನಿಮಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದ್ದಾರೆ`, null, chatId);
     } catch (err) {
@@ -1536,7 +1574,7 @@ async function renderProfile(uid, usernameHint = "") {
       <div class="card center">
         <div class="profile-head">
           <span class="avatar-initial" style="width:92px;height:92px;font-size:38px">${esc((usernameHint || "ಕ")[0])}</span>
-          <h2>@${esc(usernameHint)}</h2>
+          <h2>@${esc(usernameHint)}${badgeHtml(usernameHint, 20)}</h2>
         </div>
         <p class="privacy-notice">ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.</p>
         <a class="btn" href="#/friends">ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ</a>
@@ -1554,7 +1592,7 @@ async function renderProfile(uid, usernameHint = "") {
       <div class="card center">
         <div class="profile-head">
           ${avatarHtml(userDoc, 92)}
-          <h2>${esc(userDoc.displayName)}</h2>
+          <h2>${esc(userDoc.displayName)}${badgeHtml(userDoc.username, 22)}</h2>
           <div class="uname muted">@${esc(userDoc.username)}</div>
         </div>
         <p class="privacy-notice">ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.</p>
@@ -1585,7 +1623,7 @@ async function renderProfile(uid, usernameHint = "") {
     <div class="card">
       <div class="profile-head">
         ${avatarHtml(userDoc, 92)}
-        <h2>${esc(userDoc.displayName)}</h2>
+        <h2>${esc(userDoc.displayName)}${badgeHtml(userDoc.username, 22)}</h2>
         ${userDoc.penName ? `<div class="pen-name">ಕಾವ್ಯನಾಮ: ${esc(userDoc.penName)}</div>` : ""}
         <div class="uname muted">@${esc(userDoc.username)}</div>
         ${userDoc.bio ? `<p>${esc(userDoc.bio)}</p>` : ""}
@@ -1841,6 +1879,12 @@ async function renderSettings() {
         },
       };
       if (newUsername !== oldUsername) {
+        if (isUsernameReserved(newUsername)) {
+          errEl.textContent = "ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+          errEl.hidden = false;
+          btn.disabled = false;
+          return;
+        }
         if (!(await isUsernameFree(newUsername))) {
           errEl.textContent = "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
           errEl.hidden = false;
@@ -2171,7 +2215,7 @@ async function renderFriends() {
     $("#friendsList").innerHTML = list.length ? list.map((f) => `
       <div class="friend-row">
         <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((f.friendName || "ಕ")[0])}</span>
-        <div class="who"><b>${esc(f.friendName)}</b><br><span class="muted small">@${esc(f.friendUsername || "")}</span></div>
+        <div class="who"><b>${esc(f.friendName)}</b>${badgeHtml(f.friendUsername, 15)}<br><span class="muted small">@${esc(f.friendUsername || "")}</span></div>
         <a class="btn btn-outline btn-sm" href="#/u/${esc(f.friendUsername || "")}">ನೋಡಿ</a>
         <button class="btn btn-ghost btn-sm" data-remove="${esc(f.uid)}">ತೆಗೆಯಿರಿ</button>
       </div>`).join("") : `<p class="muted">ಇನ್ನೂ ಸ್ನೇಹಿತರಿಲ್ಲ. ಮೇಲಿನ ಹುಡುಕಾಟದಿಂದ ಸ್ನೇಹಿತರಾಗಿ!</p>`;
