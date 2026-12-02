@@ -1,20 +1,20 @@
 /* ಕೋಶ — Kosha | Teal + White: pure white background, deep teal #0F4C4C, copper #C08A3E */
 :root {
   --cream: #FFFFFF;
-  --cream-2: #F5F5F5;
+  --cream-2: #FFFFFF;
   --teal: #0F4C4C;
   --teal-dark: #093838;
   --teal-mid: #14635D;
   --teal-bright: #177E70;
-  --teal-soft: #E2EFEB;
-  --teal-soft-2: #CFE4DE;
+  --teal-soft: #FFFFFF;
+  --teal-soft-2: #FFFFFF;
   --copper: #C08A3E;
   --copper-light: #D9A85F;
   --copper-dark: #96692A;
-  --copper-soft: #F7ECDA;
+  --copper-soft: #FFFFFF;
   --ink: #000000;
-  --ink-soft: #333333;
-  --muted: #737373;
+  --ink-soft: #000000;
+  --muted: #000000;
   --card: #FFFFFF;
   --line: #E4E4E4;
   --shadow: 0 1px 3px rgba(15, 76, 76, .10), 0 4px 14px rgba(15, 76, 76, .06);
@@ -23,7 +23,7 @@
   --accent: #14635D;
   --accent-dark: #0F4C4C;
   --accent-bright: #177E70;
-  --accent-soft: #E2EFEB;
+  --accent-soft: #FFFFFF;
   --accent-light: #D9A85F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
@@ -38,7 +38,7 @@ body {
   font-size: 16px;
   line-height: 1.6;
 }
-a { color: var(--accent); text-decoration: none; }
+a { color: #000000; text-decoration: none; }
 a:hover { text-decoration: underline; }
 img { max-width: 100%; display: block; }
 button { font-family: inherit; cursor: pointer; }
@@ -64,9 +64,11 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 .top-nav a {
   flex: 0 0 auto; color: #DCE9E5; font-weight: 600; font-size: 14px;
   padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center;
 }
+.top-nav a svg { width: 24px; height: 24px; display: block; }
 .top-nav a:hover { text-decoration: none; background: rgba(255, 255, 255, .10); }
-.top-nav a.active { color: var(--accent-light); background: rgba(255, 255, 255, .16); }
+.top-nav a.active { color: #FFFFFF; background: rgba(255, 255, 255, .16); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: #FAF6EF; font-family: "Tiro Kannada", "Noto Serif Kannada", serif; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
 .brand:hover { text-decoration: none; }
 .brand-logo { width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
@@ -114,7 +116,7 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
   background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius);
   box-shadow: var(--shadow); padding: 14px; margin-bottom: 14px;
 }
-.card h2, .card h3 { margin: 0 0 8px; color: var(--accent-dark); font-family: var(--heading-font); }
+.card h2, .card h3 { margin: 0 0 8px; color: #000000; font-family: var(--heading-font); }
 .muted { color: var(--muted); font-size: 14px; }
 .small { font-size: 13px; }
 .center { text-align: center; }
@@ -165,7 +167,7 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
   width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px;
   background: #FFFFFF; outline: none;
 }
-.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: #000000; box-shadow: 0 0 0 3px var(--accent-soft); }
 .field textarea { min-height: 140px; resize: vertical; line-height: 1.7; }
 .field .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .field .error { font-size: 13px; color: var(--copper-dark); margin-top: 4px; }
@@ -182,9 +184,9 @@ input[type="file"] { padding: 6px 0; }
 .login-logo-img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 10px; box-shadow: 0 8px 24px rgba(9, 56, 56, .35); display: block; }
 .hero .logo-big {
   font-family: "Tiro Kannada", "Noto Serif Kannada", serif;
-  font-size: 56px; font-weight: 400; color: var(--accent-dark); line-height: 1;
+  font-size: 56px; font-weight: 400; color: #000000; line-height: 1;
 }
-.hero .tagline { font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 22px; font-weight: 600; color: var(--accent-dark); margin-top: 4px; line-height: 1.9; }
+.hero .tagline { font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 22px; font-weight: 600; color: #000000; margin-top: 4px; line-height: 1.9; }
 .hero .hero-subtitle { font-size: 16px; color: var(--ink-soft); margin-top: 4px; }
 .feature-list { list-style: none; padding: 0; margin: 12px 0; }
 .feature-list li { padding: 7px 0 7px 28px; position: relative; border-bottom: 1px dashed var(--line); }
@@ -219,7 +221,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .story-ring img, .story-ring .story-initial {
   width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
   border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center;
-  background: var(--teal-soft); font-weight: 700; color: var(--teal-dark); font-size: 20px;
+  background: var(--teal-soft); font-weight: 700; color: #000000; font-size: 20px;
 }
 .story-ring.own { background: var(--line); }
 .story-item .story-name { font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -228,12 +230,12 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: 0 0 auto; border: 1.5px solid var(--accent); background: #FFFFFF; color: var(--accent);
+  flex: 0 0 auto; border: 1.5px solid var(--accent); background: #FFFFFF; color: #000000;
   border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600;
 }
 .chip.active { background: var(--accent); color: #FAF6EF; }
 .search-box { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #FFFFFF; outline: none; margin-bottom: 12px; }
-.search-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search-box:focus { border-color: #000000; box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---------- Post cards ---------- */
 .post-card { cursor: pointer; }
@@ -241,7 +243,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .avatar, .avatar-initial {
   width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: 0 0 auto;
   display: flex; align-items: center; justify-content: center;
-  background: var(--teal-soft); color: var(--teal-dark); font-weight: 700; font-size: 18px;
+  background: var(--teal-soft); color: #000000; font-weight: 700; font-size: 18px;
   border: 1px solid var(--line);
 }
 .post-author .who { line-height: 1.3; }
@@ -249,7 +251,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .post-author .who .uname { font-size: 13px; color: var(--muted); }
 .post-time { font-size: 12px; color: var(--muted); }
 .cat-badge {
-  display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent-dark);
+  display: inline-block; font-size: 12px; font-weight: 700; color: #000000;
   background: var(--accent-soft); border: 1px solid var(--accent);
   border-radius: 999px; padding: 2px 10px; margin-bottom: 6px;
 }
@@ -266,7 +268,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .action-btn:hover { background: var(--cream-2); }
 .action-btn.liked { color: var(--accent-bright); }
 .action-btn svg { width: 19px; height: 19px; flex: 0 0 auto; }
-.read-more { color: var(--accent); font-weight: 600; font-size: 14px; background: none; border: none; padding: 0; }
+.read-more { color: #000000; font-weight: 600; font-size: 14px; background: none; border: none; padding: 0; }
 
 /* ---------- Comments ---------- */
 .comment { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -277,13 +279,13 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .comment-body .c-text { font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
 .comment-form { display: flex; gap: 8px; margin-top: 12px; }
 .comment-form input { flex: 1; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 999px; outline: none; background: #FFFFFF; }
-.comment-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.comment-form input:focus { border-color: #000000; box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---------- Profile ---------- */
 .profile-head { text-align: center; padding: 8px 0 4px; }
 .profile-head .avatar, .profile-head .avatar-initial { width: 92px; height: 92px; font-size: 38px; margin: 0 auto 10px; }
-.profile-head h2 { margin: 0; font-size: 22px; font-family: var(--heading-font); color: var(--accent-dark); }
-.pen-name { color: var(--accent); font-weight: 600; font-size: 15px; }
+.profile-head h2 { margin: 0; font-size: 22px; font-family: var(--heading-font); color: #000000; }
+.pen-name { color: #000000; font-weight: 600; font-size: 15px; }
 .profile-stats { display: flex; justify-content: center; gap: 28px; margin: 12px 0; }
 .profile-stats .stat { text-align: center; }
 .profile-stats .stat b { display: block; font-size: 19px; }
@@ -335,7 +337,7 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 }
 .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
 .divider { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
-.section-title { font-family: var(--heading-font); font-size: 17px; font-weight: 700; color: var(--accent-dark); margin: 18px 0 8px; }
+.section-title { font-family: var(--heading-font); font-size: 17px; font-weight: 700; color: #000000; margin: 18px 0 8px; }
 @media (min-width: 700px) {
   .topbar { flex-wrap: nowrap; padding: 10px 24px; }
   .top-nav { order: 2; flex: 0 1 auto; border-top: none; margin-top: 0; padding: 0; overflow: visible; gap: 4px; }
@@ -360,43 +362,43 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 /* Feed (default) — :root ಮೌಲ್ಯಗಳೇ ಬಳಕೆಯಾಗುತ್ತವೆ; override ಬೇಡ. */
 body.page-profile {
   --accent: #B07A2E; --accent-dark: #7A5518; --accent-bright: #C08A3E;
-  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --accent-soft: #FFFFFF; --accent-light: #E8C88F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-setup {
   --accent: #B07A2E; --accent-dark: #7A5518; --accent-bright: #C08A3E;
-  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --accent-soft: #FFFFFF; --accent-light: #E8C88F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-friends {
   --accent: #C08A3E; --accent-dark: #96692A; --accent-bright: #D9A85F;
-  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --accent-soft: #FFFFFF; --accent-light: #E8C88F;
   --heading-font: "Baloo Tamma 2", "Noto Sans Kannada", sans-serif;
 }
 body.page-post {
   --accent: #14532D; --accent-dark: #0E3D20; --accent-bright: #1E6B3C;
-  --accent-soft: #E3EFE6; --accent-light: #9CC8A8;
+  --accent-soft: #FFFFFF; --accent-light: #9CC8A8;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-create {
   --accent: #177E70; --accent-dark: #0F4C4C; --accent-bright: #1B8A7A;
-  --accent-soft: #E2EFEB; --accent-light: #D9A85F;
+  --accent-soft: #FFFFFF; --accent-light: #D9A85F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-settings {
   --accent: #33566B; --accent-dark: #24404F; --accent-bright: #48708A;
-  --accent-soft: #E2EBF0; --accent-light: #A8C4D4;
+  --accent-soft: #FFFFFF; --accent-light: #A8C4D4;
   --heading-font: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif;
 }
 body.page-about {
   --accent: #C08A3E; --accent-dark: #96692A; --accent-bright: #D9A85F;
-  --accent-soft: #F7ECDA; --accent-light: #E8C88F;
+  --accent-soft: #FFFFFF; --accent-light: #E8C88F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 /* Stories viewer — ನೇರಳೆ (violet) ಛಾಯೆ */
 body.page-stories {
   --accent: #5B4B8A; --accent-dark: #453A6B; --accent-bright: #7A68AD;
-  --accent-soft: #E9E5F5; --accent-light: #C3B8E8;
+  --accent-soft: #FFFFFF; --accent-light: #C3B8E8;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-stories .modal-backdrop { background: rgba(36, 27, 58, .88); }
@@ -451,7 +453,7 @@ body.login-screen #setupBanner { display: none; }
   from { background-position: 110% 0; }
   to { background-position: -10% 0; }
 }
-.login-tagline { text-align: center; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 21px; font-weight: 600; color: var(--teal-dark); margin: 4px 0 8px; line-height: 1.9; }
+.login-tagline { text-align: center; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 21px; font-weight: 600; color: #000000; margin: 4px 0 8px; line-height: 1.9; }
 .login-subtitle { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 4px 0 0; }
 /* ಹಂತ ಹಂತವಾಗಿ ಮೇಲೆ ಬರುವ entrance */
 .login-anim { opacity: 0; animation: riseIn .55s cubic-bezier(.22, .9, .3, 1) forwards; }
@@ -488,7 +490,7 @@ body.login-screen #setupBanner { display: none; }
 @keyframes btnShine { 0% { left: -80px; } 55%, 100% { left: 110%; } }
 .btn-shimmer:active { transform: scale(.98); }
 .login-about { text-align: center; margin: 16px 0 0; font-size: 14px; }
-.login-about a { color: var(--accent); font-weight: 600; }
+.login-about a { color: #000000; font-weight: 600; }
 .login-foot { position: relative; z-index: 2; color: rgba(250, 246, 239, .75); font-size: 13px; text-align: center; margin: 0; letter-spacing: .4px; }
 
 /* ---------- Boot shell (app.js ಲೋಡ್ ಆಗುವ ಮುನ್ನಿನ ತಾತ್ಕಾಲಿಕ ಪರದೆ) ---------- */
