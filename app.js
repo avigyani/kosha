@@ -132,6 +132,7 @@ function avatarHtml(user, size = 42) {
 // Official profile: @kosha_offical — yellow badge. Verified profiles: blue badge.
 // ಬಳಕೆದಾರ ಹೆಸರು ಬದಲಾಯಿಸಿದರೆ badge ಹೋಗುತ್ತದೆ — ಹೊಸ ಹೆಸರನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಬೇಕು.
 const OFFICIAL_USERNAMES = ["kosha_offical", "kosha_official"];
+const KOSHA_CONTACT_EMAIL = "Koshaofficial2026@gmail.com";
 const VERIFIED_USERNAMES = [];
 function badgeFor(username) {
   if (!username) return null;
@@ -824,6 +825,11 @@ function renderLogin() {
           <p class="center mt"><button type="button" class="read-more" id="mfaCancel">ಹಿಂತಿರುಗಿ</button></p>
         </form>
         <p class="login-about login-anim a5"><a href="#/about">ಕೋಶದ ಬಗ್ಗೆ</a></p>
+      </div>
+      <div class="login-contact login-anim a5">
+        <b>ಸಂಪರ್ಕಿಸಿ</b>
+        <p>ಕೋಶದ ಬಗ್ಗೆ ಏನಾದರೂ ಕೇಳಬೇಕೇ? ನಮ್ಮನ್ನು ಇಮೇಲ್ ಮಾಡಿ:</p>
+        <a href="mailto:${KOSHA_CONTACT_EMAIL}">${KOSHA_CONTACT_EMAIL}</a>
       </div>
       <p class="login-foot login-anim a5">ಕವನ • ಕಥೆ • ಲೇಖನ • ಸ್ನೇಹಿತರು</p>
     </div>`;
@@ -1990,6 +1996,36 @@ function coverHtml(u) {
     : `<div class="profile-cover profile-cover-none"></div>`;
 }
 
+// ಲಿಂಕ್ normalise — URL ಅಲ್ಲದಿದ್ದರೆ platform URL ಆಗಿ ಮಾಡಿ.
+function linkUrl(kind, v) {
+  v = (v || "").trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  const h = v.replace(/^@/, "");
+  if (kind === "website") return "https://" + v;
+  if (kind === "instagram") return "https://instagram.com/" + h;
+  if (kind === "facebook") return "https://facebook.com/" + h;
+  if (kind === "youtube") return "https://youtube.com/@" + h;
+  if (kind === "x") return "https://x.com/" + h;
+  return v;
+}
+
+// ಪ್ರೊಫೈಲ್ ನಲ್ಲಿ ತೋರಿಸುವ ವೆಬ್‌ಸೈಟ್ + ಸೋಶಿಯಲ್ ಲಿಂಕ್‌ಗಳು (ಭರ್ತಿ ಇರುವವಷ್ಟೇ).
+function socialLinksHtml(u) {
+  const items = [];
+  if (u.website) {
+    let label = u.website;
+    try { label = new URL(linkUrl("website", u.website)).hostname.replace(/^www\./, ""); } catch (e) {}
+    items.push(`<a class="social-chip" href="${esc(linkUrl("website", u.website))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>${esc(label)}</span></a>`);
+  }
+  if (u.instagram) items.push(`<a class="social-chip" href="${esc(linkUrl("instagram", u.instagram))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg><span>Instagram</span></a>`);
+  if (u.facebook) items.push(`<a class="social-chip" href="${esc(linkUrl("facebook", u.facebook))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg><span>Facebook</span></a>`);
+  if (u.youtube) items.push(`<a class="social-chip" href="${esc(linkUrl("youtube", u.youtube))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg><span>YouTube</span></a>`);
+  if (u.x) items.push(`<a class="social-chip" href="${esc(linkUrl("x", u.x))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 5.24-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z"/></svg><span>X</span></a>`);
+  if (!items.length) return "";
+  return `<div class="social-row">${items.join("")}</div>`;
+}
+
 async function renderProfile(uid, usernameHint = "") {
   view.innerHTML = loadingHtml();
   let userDoc = null;
@@ -2057,6 +2093,7 @@ async function renderProfile(uid, usernameHint = "") {
         ${userDoc.penName ? `<div class="pen-name">ಕಾವ್ಯನಾಮ: ${esc(userDoc.penName)}</div>` : ""}
         <div class="uname muted">@${esc(userDoc.username)}</div>
         ${userDoc.bio ? `<p>${esc(userDoc.bio)}</p>` : ""}
+        ${socialLinksHtml(userDoc)}
       </div>
       <div class="profile-stats">
         <div class="stat"><b>${posts.length}</b><span>ಬರಹಗಳು</span></div>
@@ -2196,6 +2233,15 @@ async function renderSettings() {
           <input id="setPenName" maxlength="60" value="${esc(p.penName || "")}"></div>
         <div class="field"><label for="setBio">ಪರಿಚಯ</label>
           <textarea id="setBio" maxlength="300" style="min-height:80px">${esc(p.bio || "")}</textarea></div>
+        <div class="field"><label for="setWebsite">ವೆಬ್‌ಸೈಟ್ ಲಿಂಕ್ (ಐಚ್ಛಿಕ)</label>
+          <input id="setWebsite" maxlength="200" placeholder="https://ನಿಮ್ಮ-ವೆಬ್‌ಸೈಟ್.com" value="${esc(p.website || "")}"></div>
+        <div class="field"><label>ಸೋಶಿಯಲ್ ಲಿಂಕ್‌ಗಳು (ಐಚ್ಛಿಕ)</label>
+          <div class="social-inputs">
+            <input id="setInstagram" maxlength="200" placeholder="Instagram — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.instagram || "")}">
+            <input id="setFacebook" maxlength="200" placeholder="Facebook — ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.facebook || "")}">
+            <input id="setYoutube" maxlength="200" placeholder="YouTube — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.youtube || "")}">
+            <input id="setX" maxlength="200" placeholder="X — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.x || "")}">
+          </div></div>
         <div class="field"><label for="setVisibility">ಪ್ರೊಫೈಲ್ ಗೋಚರತೆ</label>
           <select id="setVisibility">
             <option value="public" ${p.privacy?.profileVisibility !== "friends" ? "selected" : ""}>ಸಾರ್ವಜನಿಕ — ಎಲ್ಲರೂ ನೋಡಬಹುದು</option>
@@ -2342,6 +2388,11 @@ async function renderSettings() {
         username: newUsername,
         penName: $("#setPenName").value.trim(),
         bio: $("#setBio").value.trim(),
+        website: $("#setWebsite").value.trim(),
+        instagram: $("#setInstagram").value.trim(),
+        facebook: $("#setFacebook").value.trim(),
+        youtube: $("#setYoutube").value.trim(),
+        x: $("#setX").value.trim(),
         photoURL,
         coverURL,
         privacy: {

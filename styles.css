@@ -154,6 +154,17 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 .cover-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 64px; display: flex; align-items: center; justify-content: center; background: #F5F5F5; }
 .cover-preview img { width: 100%; aspect-ratio: 8 / 3; object-fit: cover; display: block; }
 .cover-placeholder { color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
+/* Social links (profile) */
+.social-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.social-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: #000000; background: #FFFFFF; }
+.social-chip:hover { text-decoration: none; background: rgba(15, 76, 76, .08); }
+.social-chip svg { width: 16px; height: 16px; }
+.social-inputs input { margin-top: 6px; }
+.social-inputs input:first-child { margin-top: 0; }
+/* Contact card (login page) */
+.login-contact { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .28); border-radius: 16px; padding: 14px 16px; margin-top: 14px; text-align: center; color: #FAF6EF; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.login-contact p { margin: 4px 0 8px; font-size: 13px; opacity: .9; }
+.login-contact a { color: #FFFFFF; font-weight: 700; word-break: break-all; }
 /* Finger-drag swipe peek — ಮುಂದಿನ tab ನ skeleton, drag ಮಾಡುವಾಗ ಹಿಂದಿನಿಂದ ಬರುತ್ತದೆ. */
 #dragPeek { position: fixed; display: none; pointer-events: none; z-index: 0; background: #FFFFFF; padding: 14px 12px 20px; will-change: transform; overflow: hidden; }
 .card {
