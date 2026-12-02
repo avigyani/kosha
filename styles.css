@@ -1,11 +1,11 @@
-/* ಕೋಶ — Kosha | Teal + White: pure white background, deep teal #0F4C4C, copper #C08A3E */
+/* ಕೋಶ — Kosha | Teal + White: pure white background, deep teal #336767, copper #C08A3E */
 :root {
   --cream: #FFFFFF;
   --cream-2: #FFFFFF;
-  --teal: #0F4C4C;
+  --teal: #336767;
   --teal-dark: #093838;
-  --teal-mid: #14635D;
-  --teal-bright: #177E70;
+  --teal-mid: #377A75;
+  --teal-bright: #3A9185;
   --teal-soft: #FFFFFF;
   --teal-soft-2: #FFFFFF;
   --copper: #C08A3E;
@@ -17,12 +17,12 @@
   --muted: #000000;
   --card: #FFFFFF;
   --line: #E4E4E4;
-  --shadow: 0 1px 3px rgba(15, 76, 76, .10), 0 4px 14px rgba(15, 76, 76, .06);
+  --shadow: 0 1px 3px rgba(51, 103, 103, .10), 0 4px 14px rgba(51, 103, 103, .06);
   --radius: 14px;
   /* Per-page accent (default = feed/teal). body.page-* ಕೆಳಗೆ ಬದಲಾಯಿಸುತ್ತದೆ. */
-  --accent: #14635D;
-  --accent-dark: #0F4C4C;
-  --accent-bright: #177E70;
+  --accent: #377A75;
+  --accent-dark: #336767;
+  --accent-bright: #3A9185;
   --accent-soft: #FFFFFF;
   --accent-light: #D9A85F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
@@ -118,7 +118,7 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 /* ಚಾಟ್ ಮಾಧ್ಯಮ + attach */
 .chat-media { display: block; max-width: 100%; border-radius: 10px; margin-bottom: 4px; }
 .chat-attach-btn { background: none; border: none; color: var(--teal); padding: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-.chat-attach-btn:hover { background: rgba(15, 76, 76, .08); }
+.chat-attach-btn:hover { background: rgba(51, 103, 103, .08); }
 .chat-attach-btn svg { width: 22px; height: 22px; }
 .chat-file-preview { position: relative; display: inline-block; margin: 8px 0 0; }
 .chat-file-preview img, .chat-file-preview video { max-width: 180px; max-height: 140px; border-radius: 10px; display: block; }
@@ -180,7 +180,7 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 .profile-card { overflow: hidden; }
 .profile-cover { margin: -14px -14px 0; height: 150px; overflow: hidden; }
 .profile-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.profile-cover-none { background: linear-gradient(135deg, #0F4C4C, #177E70 55%, #C08A3E); }
+.profile-cover-none { background: linear-gradient(135deg, #336767, #3A9185 55%, #C08A3E); }
 .profile-card.has-cover .profile-head { margin-top: -46px; }
 .profile-card.has-cover .profile-head .avatar,
 .profile-card.has-cover .profile-head .avatar-initial { border: 4px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
@@ -191,7 +191,7 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 /* Social links (profile) */
 .social-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 .social-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #000000; background: #FFFFFF; }
-.social-chip:hover { text-decoration: none; background: rgba(15, 76, 76, .08); }
+.social-chip:hover { text-decoration: none; background: rgba(51, 103, 103, .08); }
 .social-chip svg { width: 16px; height: 16px; }
 .social-inputs input { margin-top: 6px; }
 .social-inputs input:first-child { margin-top: 0; }
@@ -366,6 +366,27 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .action-btn:hover { background: var(--cream-2); }
 .action-btn.liked { color: var(--accent-bright); }
 .action-btn svg { width: 19px; height: 19px; flex: 0 0 auto; }
+/* Reactions: ಬಣ್ಣಗಳು (Like teal, Love ಕೆಂಪು, Sad amber) */
+.react-btn.react-like { color: var(--accent-bright); }
+.react-btn.react-love { color: #E0245E; }
+.react-btn.react-sad { color: #F59E0B; }
+.react-emoji { font-size: 17px; line-height: 1; }
+/* Long-press reaction picker (ಬಟನ್ ಮೇಲೆ popup) */
+.reaction-picker { position: fixed; z-index: 300; display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .20); padding: 6px 8px; }
+.reaction-picker button { background: none; border: none; padding: 4px 6px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--ink); }
+.reaction-picker button:hover { background: var(--cream-2); }
+.reaction-picker .react-emoji { font-size: 26px; }
+/* ಬರಹದ ⋯ ಮೆನು */
+.post-menu-btn { margin-left: auto; background: none; border: none; color: var(--ink-soft); font-size: 20px; font-weight: 700; line-height: 1; padding: 4px 8px; border-radius: 50%; flex: 0 0 auto; letter-spacing: 1px; }
+.post-menu-btn:hover { background: var(--cream-2); }
+.post-menu { position: fixed; z-index: 300; min-width: 190px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); padding: 6px; }
+.post-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--ink); border-radius: 8px; }
+.post-menu button:hover { background: var(--cream-2); }
+/* ಎಣಿಕೆ ಸಾಲು (reactions + ಕಾಮೆಂಟ್‌ಗಳು + ಹಂಚಿಕೆಗಳು, FB ತರಹ) */
+.post-counts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 10px; }
+.post-counts[hidden] { display: none; }
+.counts-emojis { font-size: 15px; letter-spacing: 1px; }
+.counts-sep { color: var(--muted); }
 .read-more { color: #000000; font-weight: 600; font-size: 13px; background: none; border: none; padding: 0; }
 
 /* ---------- Comments ---------- */
@@ -481,7 +502,7 @@ body.page-post {
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-create {
-  --accent: #177E70; --accent-dark: #0F4C4C; --accent-bright: #1B8A7A;
+  --accent: #3A9185; --accent-dark: #336767; --accent-bright: #1B8A7A;
   --accent-soft: #FFFFFF; --accent-light: #D9A85F;
   --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
@@ -515,7 +536,7 @@ body.login-screen #setupBanner { display: none; }
 
 .login-screen-wrap {
   position: relative; overflow: hidden; min-height: 100dvh;
-  background: linear-gradient(160deg, #0F4C4C 0%, #14635D 45%, #0A3333 100%);
+  background: linear-gradient(160deg, #336767 0%, #377A75 45%, #0A3333 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 28px 16px 20px; gap: 16px;
 }
@@ -544,7 +565,7 @@ body.login-screen #setupBanner { display: none; }
   font-size: 43px; font-weight: 400; line-height: 1.5; text-align: center;
   padding: 6px 0 4px;
   display: inline-block;
-  background: linear-gradient(110deg, #0F4C4C 35%, #C08A3E 50%, #0F4C4C 65%);
+  background: linear-gradient(110deg, #336767 35%, #C08A3E 50%, #336767 65%);
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: logoShimmer 5s ease-in-out infinite alternate;

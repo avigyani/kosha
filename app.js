@@ -42,6 +42,8 @@ const state = {
   lang: "kn", // ಭಾಷೆ: "kn" (ಕನ್ನಡ, default) | "en" (English)
   stories: [],
   likedPostIds: new Set(),
+  postReactions: new Map(), // postId → "like" | "love" | "sad" (ನನ್ನ reaction)
+  hiddenPosts: new Set(JSON.parse(localStorage.getItem("kosha-hidden-posts") || "[]")),
   suggestedFriends: [], // feed ನಲ್ಲಿ ತೋರಿಸುವ ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು
   sentRequests: new Set(), // ಈ session ನಲ್ಲಿ ವಿನಂತಿ ಕಳುಹಿಸಿದ uid ಗಳು
 };
@@ -528,6 +530,13 @@ const I18N_EN = {
   "ಲಾಕ್ ಮಾಡಿದ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ — ಅನುಯಾಯಿಗಳಿಗೂ ಕಾಣಿಸುವುದಿಲ್ಲ.": "A locked profile is visible only to friends — not even to followers.",
   "ಈ ಪ್ರೊಫೈಲ್ ಲಾಕ್ ಆಗಿದೆ.": "This profile is locked.",
   "ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.": "This profile is visible only to friends.",
+  "ಆಸಕ್ತಿ ಇಲ್ಲ": "Not interested",
+  "ಈ ಬರಹವನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ": "This post has been hidden",
+  "ಪ್ರೀತಿ": "Love",
+  "ದುಃಖ": "Sad",
+  "ಹಂಚಿಕೆಗಳು": "Shares",
+  "ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳು": "More options",
+  "Reaction ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not react.",
 };
 function t(s) {
   if (state.lang === "en" && s) return I18N_EN[s] ?? s;
@@ -824,6 +833,7 @@ const routes = [
   { re: /^#\/inbox$/, fn: renderInbox, nav: "inbox", page: "inbox" },
   { re: /^#\/chat\/([\w-]+)$/, fn: (m) => renderChat(m[1]), nav: "inbox", page: "chat" },
   { re: /^#\/search$/, fn: renderSearch, nav: "", page: "search" },
+  { re: /^#\/write$/, fn: renderWrite, nav: "", page: "create" },
   { re: /^#\/reports$/, fn: renderReports, nav: "", page: "reports" },
   { re: /^#\/privacy$/, fn: renderPrivacy, nav: "", page: "settings" },
   { re: /^#\/fair-use$/, fn: renderFairUse, nav: "", page: "settings" },
@@ -849,6 +859,8 @@ function setActiveNav(nav) {
 async function route() {
   // ಚಾಟ್ ಪುಟದಿಂದ ಹೊರಹೋದರೆ ಮೆಸೇಜ್ listener ನಿಲ್ಲಿಸಿ (ಹಳೆಯ DOM ಗೆ ಬರೆಯುವುದು ಬೇಡ).
   stopChatListener();
+  closePostMenu();
+  closeReactionPicker();
   // ಲಾಗಿನ್ ಪರದೆಯ full-screen ಶೈಲಿಯನ್ನು ಪ್ರತಿ route ನಲ್ಲೂ ಮೊದಲು ತೆಗೆದುಹಾಕಿ;
   // renderLogin ಅಗತ್ಯವಿದ್ದರೆ ಅದನ್ನು ಮತ್ತೆ ಹಾಕುತ್ತದೆ.
   document.body.classList.remove("login-screen");
@@ -1536,10 +1548,14 @@ async function loadFeedPosts() {
   state.feedPosts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   if (state.user) {
     state.likedPostIds = new Set();
+    state.postReactions = new Map();
     await Promise.all(state.feedPosts.map(async (p) => {
       try {
         const s = await getDoc(doc(db, "posts", p.id, "likes", state.user.uid));
-        if (s.exists()) state.likedPostIds.add(p.id);
+        if (s.exists()) {
+          state.likedPostIds.add(p.id);
+          state.postReactions.set(p.id, s.data().reaction || "like");
+        }
       } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
     }));
   }
@@ -1560,7 +1576,7 @@ async function loadStories() {
 }
 
 function filteredPosts() {
-  let list = state.feedPosts;
+  let list = state.feedPosts.filter((p) => !state.hiddenPosts.has(p.id));
   if (state.feedCategory !== "all") list = list.filter((p) => p.category === state.feedCategory);
   const q = state.feedSearch.trim().toLowerCase();
   if (q) {
@@ -1632,14 +1648,163 @@ function relatedRowHtml(p) {
   </a>`;
 }
 
+// "ಆಸಕ್ತಿ ಇಲ್ಲ" — ಬರಹವನ್ನು feed ನಿಂದ ಮರೆಮಾಡಿ (localStorage ನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ).
+function hidePost(postId) {
+  state.hiddenPosts.add(postId);
+  try { localStorage.setItem("kosha-hidden-posts", JSON.stringify([...state.hiddenPosts])); } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+  toast(t("ಈ ಬರಹವನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ"));
+}
+
+// Reactions: Like / Love / Sad.
+const REACTIONS = [
+  { type: "like", emoji: "👍", label: "ಇಷ್ಟ" },
+  { type: "love", emoji: "❤️", label: "ಪ್ರೀತಿ" },
+  { type: "sad", emoji: "😢", label: "ದುಃಖ" },
+];
+const REACTION_EMOJI = { like: "👍", love: "❤️", sad: "😢" };
+
+// React ಬಟನ್‌ನ ಒಳಭಾಗ: ನನ್ನ reaction ಇದ್ದರೆ emoji + ಹೆಸರು, ಇಲ್ಲದಿದ್ದರೆ ಹೃದಯ + "ಇಷ್ಟ".
+function reactBtnInner(p) {
+  const r = state.postReactions.get(p.id);
+  if (r) {
+    const rc = REACTIONS.find((x) => x.type === r);
+    return `<span class="react-emoji">${rc.emoji}</span> ${t(rc.label)}`;
+  }
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg> ${t("ಇಷ್ಟ")}`;
+}
+
+// Reaction emojis (ಹೆಚ್ಚು ಇರುವ 3) + ಒಟ್ಟು reactions + ಕಾಮೆಂಟ್/ಹಂಚಿಕೆ ಎಣಿಕೆಗಳು (FB ತರಹ).
+// useIds: post ಪುಟದಲ್ಲಿ #likeCount (ಒಟ್ಟು reactions) + #shareCount ಈ ಸಾಲಿನಲ್ಲೇ ಇರುತ್ತವೆ.
+function countsRowHtml(p, useIds) {
+  const rc = p.reactionCounts || {};
+  const total = (rc.like || 0) + (rc.love || 0) + (rc.sad || 0);
+  const top = ["like", "love", "sad"].filter((ty) => (rc[ty] || 0) > 0)
+    .sort((a, b) => (rc[b] || 0) - (rc[a] || 0)).slice(0, 3);
+  const parts = [];
+  if (total > 0) parts.push(`<span class="counts-reactions"><span class="counts-emojis">${top.map((ty) => REACTION_EMOJI[ty]).join("")}</span> ${useIds ? `<span id="likeCount">${total}</span>` : `<span>${total}</span>`}</span>`);
+  if ((p.commentsCount || 0) > 0) parts.push(`<span>${p.commentsCount} ${t("ಕಾಮೆಂಟ್\u200cಗಳು")}</span>`);
+  if ((p.sharesCount || 0) > 0) parts.push(useIds
+    ? `<span><span id="shareCount">${p.sharesCount}</span> ${t("ಹಂಚಿಕೆಗಳು")}</span>`
+    : `<span>${p.sharesCount} ${t("ಹಂಚಿಕೆಗಳು")}</span>`);
+  if (!parts.length) return "";
+  return parts.join(`<span class="counts-sep">·</span>`);
+}
+
+// ಬರಹದ ⋯ ಮೆನು (ಇತರರ ಬರಹಗಳಲ್ಲಿ ಮಾತ್ರ): ಹಂಚಿಕೊಳ್ಳಿ / ವರದಿ ಮಾಡಿ / ಆಸಕ್ತಿ ಇಲ್ಲ.
+function closePostMenu() { const m = $("#postMenu"); if (m) m.remove(); }
+function openPostMenu(postId, anchorBtn) {
+  closePostMenu();
+  const r = anchorBtn.getBoundingClientRect();
+  const menu = document.createElement("div");
+  menu.className = "post-menu";
+  menu.id = "postMenu";
+  menu.innerHTML = `
+    <button type="button" data-menu-share="${esc(postId)}">${t("ಹಂಚಿಕೊಳ್ಳಿ")}</button>
+    <button type="button" data-menu-report="${esc(postId)}">${t("ವರದಿ ಮಾಡಿ")}</button>
+    <button type="button" data-menu-hide="${esc(postId)}">${t("ಆಸಕ್ತಿ ಇಲ್ಲ")}</button>`;
+  document.body.appendChild(menu);
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  let top = r.bottom + 6;
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  let left = r.right - mw;
+  if (left < 8) left = 8;
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
+  menu.addEventListener("click", async (e) => {
+    const shareBtn = e.target.closest("[data-menu-share]");
+    if (shareBtn) { closePostMenu(); await sharePost(shareBtn.dataset.menuShare); return; }
+    const repBtn = e.target.closest("[data-menu-report]");
+    if (repBtn) { closePostMenu(); openReportModal(repBtn.dataset.menuReport); return; }
+    const hideBtn = e.target.closest("[data-menu-hide]");
+    if (hideBtn) {
+      closePostMenu();
+      hidePost(hideBtn.dataset.menuHide);
+      if (location.hash.startsWith("#/post/")) location.hash = "#/";
+      else if ($("#feedList")) renderFeedList();
+      else route();
+      return;
+    }
+  });
+}
+
+// Long-press reaction picker (ಬಟನ್ ಮೇಲೆ ಸಣ್ಣ popup).
+function closeReactionPicker() {
+  const p = $("#reactionPicker");
+  if (p) p.remove();
+  reactLongPressed = false;
+}
+function openReactionPicker(postId, anchorBtn) {
+  closeReactionPicker();
+  const r = anchorBtn.getBoundingClientRect();
+  const pop = document.createElement("div");
+  pop.className = "reaction-picker";
+  pop.id = "reactionPicker";
+  pop.innerHTML = REACTIONS.map((rc) =>
+    `<button type="button" data-reaction="${rc.type}" aria-label="${t(rc.label)}"><span class="react-emoji">${rc.emoji}</span><span>${t(rc.label)}</span></button>`).join("");
+  document.body.appendChild(pop);
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let top = r.top - ph - 8;
+  if (top < 8) top = r.bottom + 8;
+  let left = r.left + r.width / 2 - pw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - pw - 8));
+  pop.style.top = `${top}px`;
+  pop.style.left = `${left}px`;
+  pop.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-reaction]");
+    if (!b) return;
+    closeReactionPicker();
+    await setReaction(postId, b.dataset.reaction);
+  });
+}
+
+// Long-press (~500ms) → reaction picker; ಸಣ್ಣ tap → ಸಾಮಾನ್ಯ like toggle.
+// view ಮೇಲೆ ಒಮ್ಮೆ ನೋಂದಾಯಿಸಿ — feed + profile + post ಪುಟ ಎಲ್ಲೆಡೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ.
+let reactPressTimer = null;
+let reactPressStart = null;
+let reactLongPressed = false;
+view.addEventListener("pointerdown", (e) => {
+  const btn = e.target.closest("[data-like], #likeBtn");
+  if (!btn) return;
+  const postId = btn.dataset.like || btn.dataset.postId;
+  if (!postId) return;
+  reactLongPressed = false;
+  reactPressStart = { x: e.clientX, y: e.clientY };
+  reactPressTimer = setTimeout(() => {
+    reactPressTimer = null;
+    reactLongPressed = true;
+    openReactionPicker(postId, btn);
+  }, 500);
+});
+view.addEventListener("pointermove", (e) => {
+  if (!reactPressTimer || !reactPressStart) return;
+  if (Math.hypot(e.clientX - reactPressStart.x, e.clientY - reactPressStart.y) > 10) {
+    clearTimeout(reactPressTimer); reactPressTimer = null;
+  }
+});
+view.addEventListener("pointerup", () => { if (reactPressTimer) { clearTimeout(reactPressTimer); reactPressTimer = null; } });
+view.addEventListener("pointercancel", () => { if (reactPressTimer) { clearTimeout(reactPressTimer); reactPressTimer = null; } });
+// Long-press ನಲ್ಲಿ ಬ್ರೌಸರ್ context menu ಬರಬಾರದು.
+view.addEventListener("contextmenu", (e) => {
+  if (e.target.closest("[data-like], #likeBtn")) e.preventDefault();
+});
+// ⋯ ಮೆನು / reaction picker: ಹೊರಗೆ ಎಲ್ಲಾದರೂ click ಮಾಡಿದರೆ ಮುಚ್ಚಿ (ಒಮ್ಮೆ ಮಾತ್ರ ನೋಂದಾಯಿಸಿ).
+document.addEventListener("click", (e) => {
+  const m = $("#postMenu");
+  if (m && !e.target.closest("#postMenu") && !e.target.closest("[data-menu]")) closePostMenu();
+  const p = $("#reactionPicker");
+  if (p && !e.target.closest("#reactionPicker") && !e.target.closest("[data-like], #likeBtn")) closeReactionPicker();
+});
+
 function postCardHtml(p) {
-  const liked = state.likedPostIds.has(p.id);
+  const myReaction = state.postReactions.get(p.id);
   const preview = (p.content || "").length > 320 ? (p.content || "").slice(0, 320) + "…" : (p.content || "");
+  const counts = countsRowHtml(p, false);
   return `
   <article class="card post-card" data-post="${esc(p.id)}">
     <div class="post-author">
       ${avatarHtml({ displayName: p.authorName, photoURL: p.authorPhoto })}
       <div class="who"><b>${esc(p.authorName)}</b>${badgeHtml(p.authorUsername, 15)}<br><span class="uname">@${esc(p.authorUsername || "")} • <span class="post-time">${timeAgo(p.createdAt)}</span></span></div>
+      ${state.user && p.authorId !== state.user.uid ? `<button class="post-menu-btn" type="button" data-menu="${esc(p.id)}" aria-label="${t("ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳು")}">⋯</button>` : ""}
     </div>
     ${p.category ? `<span class="cat-badge">${esc(t(CATEGORIES[p.category] || p.category || ""))}</span>` : ""}
     ${p.title ? `<h3 class="post-title">${esc(p.title)}</h3>` : ""}
@@ -1647,22 +1812,19 @@ function postCardHtml(p) {
     ${(p.content || "").length > 320 ? `<button class="read-more" data-open="${esc(p.id)}">${t("ಇನ್ನಷ್ಟು ಓದಿ")}</button>` : ""}
     ${mediaHtml(p)}
     ${tagChipsHtml(p.tags)}
+    <div class="post-counts" data-counts="${esc(p.id)}"${counts ? "" : " hidden"}>${counts}</div>
     <div class="post-actions">
-      <button class="action-btn ${liked ? "liked" : ""}" data-like="${esc(p.id)}" aria-label="${t("ಇಷ್ಟ")}">
-        <svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-        ${p.likesCount || 0}
+      <button class="action-btn react-btn${myReaction ? " react-" + myReaction : ""}" data-like="${esc(p.id)}" aria-label="${t("ಇಷ್ಟ")}">
+        ${reactBtnInner(p)}
       </button>
       <button class="action-btn" data-open="${esc(p.id)}" aria-label="${t("ಕಾಮೆಂಟ್")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        ${p.commentsCount || 0}
+        ${t("ಕಾಮೆಂಟ್")}
       </button>
       <button class="action-btn" data-share="${esc(p.id)}" aria-label="${t("ಹಂಚಿಕೊಳ್ಳಿ")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-        ${p.sharesCount || 0}
+        ${t("ಹಂಚಿಕೊಳ್ಳಿ")}
       </button>
-      ${state.user && p.authorId !== state.user.uid ? `<button class="action-btn report-btn" data-report="${esc(p.id)}" aria-label="${t("ವರದಿ ಮಾಡಿ")}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-      </button>` : ""}
     </div>
   </article>`;
 }
@@ -1726,7 +1888,7 @@ function renderFeedList() {
   if (!posts.length) {
     list.innerHTML = `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}<br>${state.user ? '<button class="btn mt" type="button" id="emptyCreateBtn" style="display:inline-block;margin-top:10px">' + t("ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ") + '</button>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">' + t("ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ") + '</a>'}</div>` + suggest;
     const eb = $("#emptyCreateBtn");
-    if (eb) eb.onclick = () => openComposer();
+    if (eb) eb.onclick = () => { if (requireAuth()) location.hash = "#/write"; };
     return;
   }
   const cards = posts.map(postCardHtml);
@@ -1829,10 +1991,10 @@ async function renderSearch() {
 }
 
 async function onFeedClick(e) {
-  const reportBtn = e.target.closest("[data-report]");
-  if (reportBtn) {
+  const menuBtn = e.target.closest("[data-menu]");
+  if (menuBtn) {
     e.stopPropagation();
-    openReportModal(reportBtn.dataset.report);
+    openPostMenu(menuBtn.dataset.menu, menuBtn);
     return;
   }
   const tagBtn = e.target.closest("[data-tag]");
@@ -1857,6 +2019,8 @@ async function onFeedClick(e) {
   const likeBtn = e.target.closest("[data-like]");
   if (likeBtn) {
     e.stopPropagation();
+    // Long-press ನಿಂದ picker ತೆರೆದಿದ್ದರೆ ಈ click ಅನ್ನು ನಿರ್ಲಕ್ಷಿಸಿ (toggle ಬೇಡ).
+    if (reactLongPressed) { reactLongPressed = false; return; }
     await toggleLike(likeBtn.dataset.like);
     return;
   }
@@ -1869,44 +2033,50 @@ async function onFeedClick(e) {
 }
 
 // Like ಬಟನ್‌ನ ಒಳಭಾಗ (ಹೃದಯ + ಎಣಿಕೆ) — optimistic update ಗೆ ಮತ್ತೆ ಬಳಸಲಾಗುತ್ತದೆ.
-function likeBtnInner(liked, count) {
-  return `<svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-        ${count}`;
-}
-
-// ಪರದೆಯಲ್ಲಿರುವ ಎಲ್ಲಾ like ಬಟನ್‌ಗಳನ್ನು (feed + post ಪುಟ) ಒಂದೇ ಸಲ ನವೀಕರಿಸಿ.
-function updateLikeButtons(postId, animate) {
-  const liked = state.likedPostIds.has(postId);
+// ಪರದೆಯಲ್ಲಿರುವ ಎಲ್ಲಾ react ಬಟನ್‌ಗಳು + ಎಣಿಕೆ ಸಾಲುಗಳನ್ನು (feed + post ಪುಟ) ಒಂದೇ ಸಲ ನವೀಕರಿಸಿ.
+function updateReactButtons(postId, animate) {
   const p = state.feedPosts.find((x) => x.id === postId);
-  const count = p ? (p.likesCount || 0) : 0;
-  const heartSvg = `<svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>`;
+  const r = state.postReactions.get(postId);
   document.querySelectorAll(`[data-like="${postId}"]`).forEach((btn) => {
-    const wasLiked = btn.classList.contains("liked");
-    btn.classList.toggle("liked", liked);
-    btn.innerHTML = likeBtnInner(liked, count);
-    if (animate && liked && !wasLiked) popHeart(btn);
+    const hadReaction = !!btn.querySelector(".react-emoji");
+    btn.className = `action-btn react-btn${r ? " react-" + r : ""}`;
+    btn.innerHTML = reactBtnInner(p || { id: postId });
+    if (animate && r && !hadReaction) popHeart(btn);
   });
   const postBtn = $("#likeBtn");
   if (postBtn && postBtn.dataset.postId === postId) {
-    const wasLiked = postBtn.classList.contains("liked");
-    postBtn.classList.toggle("liked", liked);
-    postBtn.innerHTML = `${heartSvg}
-    <span id="likeCount">${count}</span>`;
-    if (animate && liked && !wasLiked) popHeart(postBtn);
+    const hadReaction = !!postBtn.querySelector(".react-emoji");
+    postBtn.className = `action-btn react-btn${r ? " react-" + r : ""}`;
+    postBtn.innerHTML = reactBtnInner(p || { id: postId });
+    if (animate && r && !hadReaction) popHeart(postBtn);
+  }
+  // ಎಣಿಕೆ ಸಾಲುಗಳು (feed cards + post ಪುಟ).
+  document.querySelectorAll(`[data-counts="${postId}"]`).forEach((el) => {
+    const html = countsRowHtml(p || { id: postId }, false);
+    el.innerHTML = html;
+    el.hidden = !html;
+  });
+  const postCounts = $("#postCountsRow");
+  if (postCounts && postBtn && postBtn.dataset.postId === postId) {
+    const html = countsRowHtml(p || { id: postId }, true);
+    postCounts.innerHTML = html;
+    postCounts.hidden = !html;
   }
 }
 
-// Like ಮಾಡಿದಾಗ ಹೃದಯ ಒಮ್ಮೆ pop ಆಗಲಿ (Instagram ತರಹ).
+// Reaction ಮಾಡಿದಾಗ emoji/ಹೃದಯ ಒಮ್ಮೆ pop ಆಗಲಿ (Instagram ತರಹ).
 function popHeart(btn) {
-  const svg = btn.querySelector("svg");
-  if (!svg) return;
-  svg.classList.remove("pop");
-  void svg.getBoundingClientRect();
-  svg.classList.add("pop");
-  svg.addEventListener("animationend", () => svg.classList.remove("pop"), { once: true });
+  const el = btn.querySelector("svg, .react-emoji");
+  if (!el) return;
+  el.classList.remove("pop");
+  void el.getBoundingClientRect();
+  el.classList.add("pop");
+  el.addEventListener("animationend", () => el.classList.remove("pop"), { once: true });
 }
 
-async function toggleLike(postId) {
+// Reaction ಹೊಂದಿಸಿ / ಬದಲಾಯಿಸಿ / ತೆಗೆದುಹಾಕಿ (reaction null = ತೆಗೆದುಹಾಕಿ).
+// ಒಂದೇ batch ನಲ್ಲಿ likes doc + likesCount + reactionCounts.<type> delta ಗಳು.
+async function setReaction(postId, reaction) {
   if (!requireAuth()) return;
   const likeRef = doc(db, "posts", postId, "likes", state.user.uid);
   const postRef = doc(db, "posts", postId);
@@ -1918,31 +2088,56 @@ async function toggleLike(postId) {
       if (s.exists()) { p = { id: postId, ...s.data() }; state.feedPosts.push(p); }
     } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
   }
-  const wasLiked = state.likedPostIds.has(postId);
+  if (!p) return;
+  // ಹಳೆಯ reaction ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ (post ಪುಟದಿಂದ ನೇರವಾಗಿ ಬಂದಾಗ) ಓದಿ.
+  let prev = state.postReactions.get(postId);
+  if (prev === undefined) {
+    try {
+      const s = await getDoc(likeRef);
+      prev = s.exists() ? (s.data().reaction || "like") : null;
+      if (prev) state.postReactions.set(postId, prev);
+    } catch (e) { prev = null; }
+  }
+  if (prev === reaction) return; // ಬದಲಾವಣೆ ಇಲ್ಲ
+  if (!p.reactionCounts) p.reactionCounts = { like: 0, love: 0, sad: 0 };
+  const applyDelta = (rc, type, d) => { rc[type] = Math.max(0, (rc[type] || 0) + d); };
   // Optimistic: ಬಟನ್ + ಎಣಿಕೆ ಕೂಡಲೇ ಬದಲಾಯಿಸಿ; Firestore ವಿಫಲವಾದರೆ ಹಿಂತಿರುಗಿಸಿ.
-  if (wasLiked) state.likedPostIds.delete(postId);
-  else state.likedPostIds.add(postId);
-  if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (wasLiked ? -1 : 1));
-  updateLikeButtons(postId, true);
+  if (prev) { applyDelta(p.reactionCounts, prev, -1); p.likesCount = Math.max(0, (p.likesCount || 0) - 1); state.postReactions.delete(postId); state.likedPostIds.delete(postId); }
+  if (reaction) { applyDelta(p.reactionCounts, reaction, 1); p.likesCount = (p.likesCount || 0) + 1; state.postReactions.set(postId, reaction); state.likedPostIds.add(postId); }
+  updateReactButtons(postId, !!reaction);
   try {
-    if (wasLiked) {
-      await deleteDoc(likeRef);
-      await updateDoc(postRef, { likesCount: increment(-1) });
-    } else {
-      await setDoc(likeRef, { createdAt: serverTimestamp() });
-      await updateDoc(postRef, { likesCount: increment(1) });
-      // ಬರಹದ ಮಾಲೀಕರಿಗೆ ಅಧಿಸೂಚನೆ (ತನ್ನದೇ ಬರಹಕ್ಕೆ ಹೋಗುವುದಿಲ್ಲ).
-      if (p?.authorId) sendNotification(p.authorId, "like", `${state.profile.displayName} ${t("ನಿಮ್ಮ ಬರಹವನ್ನು ಇಷ್ಟಪಟ್ಟರು:")} ${p.title || t("ಬರಹ")}`, postId);
-    }
+    const batch = writeBatch(db);
+    if (reaction) batch.set(likeRef, { createdAt: serverTimestamp(), reaction }, { merge: true });
+    else batch.delete(likeRef);
+    const updates = { likesCount: increment((reaction ? 1 : 0) - (prev ? 1 : 0)) };
+    if (prev) updates[`reactionCounts.${prev}`] = increment(-1);
+    if (reaction) updates[`reactionCounts.${reaction}`] = increment(1);
+    batch.update(postRef, updates);
+    await batch.commit();
+    // ಮೊದಲ ಬಾರಿ reaction ಕೊಟ್ಟಾಗ ಬರಹದ ಮಾಲೀಕರಿಗೆ ಅಧಿಸೂಚನೆ (ತನ್ನದೇ ಬರಹಕ್ಕೆ ಹೋಗುವುದಿಲ್ಲ).
+    if (!prev && reaction && p.authorId) sendNotification(p.authorId, "like", `${state.profile.displayName} ${t("ನಿಮ್ಮ ಬರಹವನ್ನು ಇಷ್ಟಪಟ್ಟರು:")} ${p.title || t("ಬರಹ")}`, postId);
   } catch (err) {
     console.error(err);
     // ಹಿಂತಿರುಗಿಸಿ
-    if (wasLiked) state.likedPostIds.add(postId);
-    else state.likedPostIds.delete(postId);
-    if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (wasLiked ? 1 : -1));
-    updateLikeButtons(postId, false);
-    toast(t("Like ಮಾಡಲಾಗಲಿಲ್ಲ."));
+    if (reaction) { applyDelta(p.reactionCounts, reaction, -1); p.likesCount = Math.max(0, (p.likesCount || 0) - 1); state.postReactions.delete(postId); state.likedPostIds.delete(postId); }
+    if (prev) { applyDelta(p.reactionCounts, prev, 1); p.likesCount = (p.likesCount || 0) + 1; state.postReactions.set(postId, prev); state.likedPostIds.add(postId); }
+    updateReactButtons(postId, false);
+    toast(t("Reaction ಮಾಡಲಾಗಲಿಲ್ಲ."));
   }
+}
+
+// ಸಣ್ಣ tap = Like on/off (ಹಳೆಯ ನಡವಳಿಕೆ ಹಾಗೇ ಉಳಿದಿದೆ).
+async function toggleLike(postId) {
+  if (!requireAuth()) return;
+  let cur = state.postReactions.get(postId);
+  if (cur === undefined) {
+    try {
+      const s = await getDoc(doc(db, "posts", postId, "likes", state.user.uid));
+      cur = s.exists() ? (s.data().reaction || "like") : null;
+      if (cur) state.postReactions.set(postId, cur);
+    } catch (e) { cur = null; }
+  }
+  await setReaction(postId, cur === "like" ? null : "like");
 }
 
 async function sharePost(postId) {
@@ -2263,8 +2458,7 @@ function openStoryViewer(startIndex) {
 // ============================================================
 // ಹೊಸ ಬರಹ ರಚಿಸಿ
 // ============================================================
-// ಬರಹ ರಚನೆ ಫಾರ್ಮ್ — feed ನಲ್ಲಿರುವ composer ಬಳಸುತ್ತದೆ
-// (ಹಳೆಯ #/create ಪುಟವನ್ನು ತೆಗೆದು feed ನಲ್ಲೇ composer ಇದೆ).
+// ಬರಹ ರಚನೆ ಫಾರ್ಮ್ — #/write ಪುಟ ಬಳಸುತ್ತದೆ.
 function createFormHtml() {
   return `
       <form id="postForm">
@@ -2353,6 +2547,7 @@ function armCreateForm(onPublished) {
         likesCount: 0,
         commentsCount: 0,
         sharesCount: 0,
+        reactionCounts: { like: 0, love: 0, sad: 0 },
         createdAt: serverTimestamp(),
       });
       toast(t("ಬರಹ ಪ್ರಕಟಿಸಲಾಗಿದೆ!"));
@@ -2363,6 +2558,18 @@ function armCreateForm(onPublished) {
       btn.disabled = false;
     }
   };
+}
+
+// ಬರೆಯಿರಿ ಪುಟ — ಪ್ರತ್ಯೇಕ ಪೂರ್ಣ ಪುಟ (feed ನಲ್ಲಿ inline ಅಲ್ಲ).
+async function renderWrite() {
+  if (!requireAuth()) return;
+  view.innerHTML = `
+    <div class="card">
+      <h2>${t("ಹೊಸ ಬರಹ")}</h2>
+      <p class="muted">${t("ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.")}</p>
+      ${createFormHtml()}
+    </div>`;
+  armCreateForm(async () => { location.hash = "#/"; });
 }
 
 // Feed composer: trigger card + inline form (stories ಕೆಳಗೆ).
@@ -2380,25 +2587,7 @@ function renderComposerBox() {
   if (!box) return;
   box.innerHTML = composerTriggerHtml();
   const trig = $("#composerTrigger");
-  if (trig) trig.onclick = () => openComposer();
-}
-
-function openComposer() {
-  const box = $("#composerBox");
-  if (!box || !requireAuth()) return;
-  box.innerHTML = `
-    <div class="card">
-      <h2>${t("ಹೊಸ ಬರಹ")}</h2>
-      <p class="muted">${t("ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.")}</p>
-      ${createFormHtml()}
-      <button class="btn btn-ghost btn-block" type="button" id="composerCancel" style="margin-top:8px">${t("ರದ್ದುಮಾಡಿ")}</button>
-    </div>`;
-  armCreateForm(async () => {
-    renderComposerBox();
-    await loadFeedPosts().catch(() => {});
-    renderFeedList();
-  });
-  $("#composerCancel").onclick = () => renderComposerBox();
+  if (trig) trig.onclick = () => { if (requireAuth()) location.hash = "#/write"; };
 }
 
 // ============================================================
@@ -2421,13 +2610,16 @@ async function renderPost(postId) {
     if (as.exists()) authorProfile = { uid: post.authorId, ...as.data() };
   } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
 
-  let isLiked = false;
+  let myReaction = null;
   if (state.user) {
-    try { isLiked = (await getDoc(doc(db, "posts", postId, "likes", state.user.uid))).exists(); } catch (e) { isLiked = false; }
+    try {
+      const ls = await getDoc(doc(db, "posts", postId, "likes", state.user.uid));
+      myReaction = ls.exists() ? (ls.data().reaction || "like") : null;
+    } catch (e) { myReaction = null; }
   }
-  // liked ಸ್ಥಿತಿಯನ್ನು state ನೊಂದಿಗೆ ಸಿಂಕ್ ಮಾಡಿ (toggleLike optimistic update ಗೆ ಬೇಕು).
-  if (isLiked) state.likedPostIds.add(postId);
-  else state.likedPostIds.delete(postId);
+  // liked/reaction ಸ್ಥಿತಿಯನ್ನು state ನೊಂದಿಗೆ ಸಿಂಕ್ ಮಾಡಿ (optimistic update ಗೆ ಬೇಕು).
+  if (myReaction) { state.likedPostIds.add(postId); state.postReactions.set(postId, myReaction); }
+  else { state.likedPostIds.delete(postId); state.postReactions.delete(postId); }
 
   const commentsSnap = await getDocs(query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc"), limit(100))).catch(() => null);
   const comments = commentsSnap ? commentsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
@@ -2438,6 +2630,7 @@ async function renderPost(postId) {
 
   const viewerIsFriend = state.user ? (state.user.uid === post.authorId || isFriend(post.authorId)) : false;
   const canComment = !authorProfile || authorProfile.privacy?.allowComments === "everyone" || viewerIsFriend;
+  const postCounts = countsRowHtml(post, true);
 
   view.innerHTML = `
     <div class="card">
@@ -2445,25 +2638,23 @@ async function renderPost(postId) {
         <a href="#/u/${esc(post.authorUsername || "")}">${avatarHtml({ displayName: post.authorName, photoURL: post.authorPhoto })}</a>
         <div class="who"><b><a href="#/u/${esc(post.authorUsername || "")}" style="color:inherit">${esc(post.authorName)}</a></b>${badgeHtml(post.authorUsername, 15)}<br>
         <span class="uname">@${esc(post.authorUsername || "")} • <span class="post-time">${timeAgo(post.createdAt)}</span></span></div>
+        ${state.user && state.user.uid !== post.authorId ? `<button class="post-menu-btn" type="button" id="postMenuBtn" aria-label="${t("ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳು")}">⋯</button>` : ""}
       </div>
       ${post.category ? `<span class="cat-badge">${esc(t(CATEGORIES[post.category] || post.category || ""))}</span>` : ""}
       ${post.title ? `<h2 class="post-title" style="font-size:22px">${esc(post.title)}</h2>` : ""}
       <div class="post-content ${post.category === "kavana" ? "poem" : ""}">${esc(post.content)}</div>
       ${mediaHtml(post)}
       ${tagChipsHtml(post.tags)}
+      <div class="post-counts" id="postCountsRow"${postCounts ? "" : " hidden"}>${postCounts}</div>
       <div class="post-actions">
-        <button class="action-btn ${isLiked ? "liked" : ""}" id="likeBtn" data-post-id="${esc(postId)}">
-          <svg viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-          <span id="likeCount">${post.likesCount || 0}</span>
+        <button class="action-btn react-btn${myReaction ? " react-" + myReaction : ""}" id="likeBtn" data-post-id="${esc(postId)}">
+          ${reactBtnInner(post)}
         </button>
         <button class="action-btn" id="shareBtn2">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-          <span id="shareCount">${post.sharesCount || 0}</span>
+          ${t("ಹಂಚಿಕೊಳ್ಳಿ")}
         </button>
         ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--copper)">${t("ಅಳಿಸಿ")}</button>` : ""}
-        ${state.user && state.user.uid !== post.authorId ? `<button class="action-btn report-btn" id="reportPostBtn" aria-label="${t("ವರದಿ ಮಾಡಿ")}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-        </button>` : ""}
       </div>
     </div>
     <div class="card">
@@ -2494,9 +2685,11 @@ async function renderPost(postId) {
   view.querySelectorAll("[data-tag]").forEach((b) => {
     b.onclick = () => { state.searchQuery = b.dataset.tag; location.hash = "#/search"; };
   });
-  const reportBtn = $("#reportPostBtn");
-  if (reportBtn) reportBtn.onclick = () => openReportModal(postId);
+  const postMenuBtn = $("#postMenuBtn");
+  if (postMenuBtn) postMenuBtn.onclick = (e) => { e.stopPropagation(); openPostMenu(postId, postMenuBtn); };
   $("#likeBtn").onclick = async () => {
+    // Long-press ನಿಂದ picker ತೆರೆದಿದ್ದರೆ ಈ click ಅನ್ನು ನಿರ್ಲಕ್ಷಿಸಿ (toggle ಬೇಡ).
+    if (reactLongPressed) { reactLongPressed = false; return; }
     if (!requireAuth()) return;
     await toggleLike(postId);
     // optimistic update ಈಗಾಗಲೇ ಬಟನ್ ನವೀಕರಿಸಿದೆ — ಪುಟವನ್ನು ಮತ್ತೆ ಲೋಡ್ ಮಾಡಬೇಡಿ.
@@ -2504,7 +2697,12 @@ async function renderPost(postId) {
   $("#shareBtn2").onclick = async () => {
     state.feedPosts = state.feedPosts.some((x) => x.id === postId) ? state.feedPosts : [{ ...post }];
     await sharePost(postId);
-    $("#shareCount").textContent = (parseInt($("#shareCount").textContent, 10) || 0) + 1;
+    const row = $("#postCountsRow");
+    if (row) {
+      const html = countsRowHtml(state.feedPosts.find((x) => x.id === postId) || post, true);
+      row.innerHTML = html;
+      row.hidden = !html;
+    }
   };
   const delBtn = $("#deletePostBtn");
   if (delBtn) {
@@ -2986,7 +3184,7 @@ async function renderProfile(uid, usernameHint = "") {
     </div>` : ""}
     <h3 class="section-title">${esc(userDoc.displayName)} ${t("ಅವರ ಬರಹಗಳು")}</h3>
     <div id="profilePosts">
-      ${posts.length ? posts.map(postCardHtml).join("") : `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}</div>`}
+      ${posts.length ? posts.filter((p) => !state.hiddenPosts.has(p.id)).map(postCardHtml).join("") : `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}</div>`}
     </div>`;
 
   const actions = $("#profileActions");
