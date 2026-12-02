@@ -10,12 +10,13 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail,
   setPersistence, browserLocalPersistence, updatePassword,
-  EmailAuthProvider, reauthenticateWithCredential,
+  EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser,
+  multiFactor, TotpMultiFactorGenerator, getMultiFactorResolver,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
   addDoc, query, where, orderBy, startAt, endAt, limit, getDocs, serverTimestamp,
-  increment, writeBatch, Timestamp,
+  increment, writeBatch, Timestamp, onSnapshot, collectionGroup,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ---------------- Firebase init (config ಇದ್ದರೆ ಮಾತ್ರ) ----------------
@@ -42,6 +43,12 @@ const state = {
 // Google redirect login ನಿಂದ ವಾಪಸ್ ಬಂದಾಗಿನ error (ಇದ್ದರೆ) — login ಪರದೆ ತೋರಿಸುತ್ತದೆ.
 let redirectAuthError = null;
 
+// 2-step (MFA) ಲಾಗಿನ್ ಬಾಕಿ ಇದ್ದಾಗ resolver ಇಲ್ಲಿ ಇರುತ್ತದೆ.
+let pendingMfaResolver = null;
+
+// Bell badge ಗಾಗಿ ಅಧಿಸೂಚನೆ listener (unsubscribe ಕಾರ್ಯ).
+let notifUnsub = null;
+
 // Auth error code → ಕನ್ನಡ ಸಂದೇಶ.
 function authErrorText(e) {
   const map = {
@@ -54,6 +61,9 @@ function authErrorText(e) {
     "auth/popup-blocked": "Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "auth/unauthorized-domain": "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ ಈ site ನ domain add ಮಾಡಿ.",
     "auth/network-request-failed": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.",
+    "auth/multi-factor-auth-required": "2-step ಕೋಡ್ ಬೇಕು — authenticator app ನಲ್ಲಿ ಬರುವ ಕೋಡ್ ಹಾಕಿ.",
+    "auth/invalid-verification-code": "ತಪ್ಪಾದ ಕೋಡ್ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "auth/requires-recent-login": "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.",
   };
   return map[e.code] || "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
 }
@@ -130,6 +140,25 @@ function requireAuth() {
     return false;
   }
   return true;
+}
+
+// ---------------- ಅಧಿಸೂಚನೆ ಸಹಾಯಕ ----------------
+// ವಿಫಲವಾದರೆ ಮುಖ್ಯ ಕ್ರಿಯೆಗೆ (like/comment/ಸ್ನೇಹ) ತೊಂದರೆ ಆಗುವುದಿಲ್ಲ —
+// fire-and-forget: ತನ್ನದೇ ಕ್ರಿಯೆಗೆ ಅಧಿಸೂಚನೆ ಹೋಗುವುದಿಲ್ಲ.
+async function sendNotification(toUid, type, text, postId) {
+  if (!toUid || !state.user || toUid === state.user.uid) return;
+  try {
+    await addDoc(collection(db, "notifications"), {
+      to: toUid,
+      from: state.user.uid,
+      fromName: state.profile?.displayName || "ಯಾರೋ",
+      type,
+      text,
+      postId: postId || null,
+      createdAt: serverTimestamp(),
+      read: false,
+    });
+  } catch (e) { console.error(e); }
 }
 
 // ---------------- ಚಿತ್ರ ಸಂಸ್ಕರಣೆ (client-side resize + compress) ----------------
@@ -229,6 +258,7 @@ const routes = [
   { re: /^#\/profile$/, fn: renderOwnProfile, nav: "profile", page: "profile" },
   { re: /^#\/friends$/, fn: renderFriends, nav: "friends", page: "friends" },
   { re: /^#\/settings$/, fn: renderSettings, nav: "profile", page: "settings" },
+  { re: /^#\/notifications$/, fn: renderNotifications, nav: "", page: "notifications" },
   { re: /^#\/create$/, fn: renderCreate, nav: "create", page: "create" },
   { re: /^#\/login$/, fn: renderLogin, nav: "", page: "login" },
   { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "", page: "setup" },
@@ -236,7 +266,7 @@ const routes = [
 
 // ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಶೈಲಿ (body.page-* class) — styles.css ನೋಡಿ.
 // page-* class ಗಳನ್ನು ಬದಲಾಯಿಸುವಾಗ ಹಳೆಯ ಎಲ್ಲಾ class ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಿ.
-const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories"];
+const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications"];
 function setPageClass(page) {
   document.body.classList.remove(...PAGE_CLASSES);
   if (page) document.body.classList.add(`page-${page}`);
@@ -259,6 +289,10 @@ async function route() {
       setActiveNav(r.nav);
       setPageClass(r.page);
       try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
+      // ಪ್ರತಿ route ಬದಲಾವಣೆಗೂ ಸಣ್ಣ fade-in (smooth feel).
+      view.classList.remove("view-in");
+      void view.offsetWidth;
+      view.classList.add("view-in");
       window.scrollTo({ top: 0 });
       return;
     }
@@ -274,14 +308,52 @@ function loadingHtml(text = "ಲೋಡ್ ಆಗುತ್ತಿದೆ...") {
   return `<div class="card center muted">${esc(text)}</div>`;
 }
 
+// Skeleton loading cards (feed ಲೋಡ್ ಆಗುವಾಗ ಕಾಣುವ ಬೂದು ಬ್ಲಾಕ್‌ಗಳು).
+function skeletonHtml(n = 3) {
+  return Array.from({ length: n }, () => `
+    <div class="card" aria-hidden="true">
+      <div class="skel-row"><span class="skel skel-avatar"></span><span class="skel skel-line" style="width:40%"></span></div>
+      <div class="skel skel-line" style="width:85%"></div>
+      <div class="skel skel-line" style="width:65%"></div>
+      <div class="skel skel-block"></div>
+    </div>`).join("");
+}
+
+// ಪೋಸ್ಟ್ ಫೋಟೋಗಳು ಲೋಡ್ ಆದಮೇಲೆ ನಿಧಾನವಾಗಿ ಕಾಣಿಸಿಕೊಳ್ಳಲಿ.
+function armPhotoFade(root) {
+  (root || document).querySelectorAll(".post-photo").forEach((img) => {
+    const show = () => img.classList.add("loaded");
+    if (img.complete) show();
+    else { img.addEventListener("load", show); img.addEventListener("error", show); }
+  });
+}
+
 // ---------------- Header ----------------
 function renderTopActions() {
   const el = $("#topActions");
   if (!isFirebaseConfigured) { el.innerHTML = ""; return; }
   if (state.user && state.profile) {
     el.innerHTML = `
-      <a href="#/profile" title="ನನ್ನ ಪ್ರೊಫೈಲ್">${avatarHtml(state.profile, 36).replace('class="avatar"', 'class="top-avatar"').replace('class="avatar-initial"', 'class="top-avatar-initial"')}</a>
-      <button class="btn btn-gold btn-sm" id="logoutBtn">ಲಾಗ್ಔಟ್</button>`;
+      <button class="bell-btn" id="bellBtn" type="button" title="ಅಧಿಸೂಚನೆಗಳು" aria-label="ಅಧಿಸೂಚನೆಗಳು">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="bell-badge" id="bellBadge" hidden>0</span>
+      </button>
+      <div class="avatar-menu">
+        <button class="avatar-btn" id="avatarBtn" type="button" aria-label="ಮೆನು" title="ಮೆನು">${avatarHtml(state.profile, 36).replace('class="avatar"', 'class="top-avatar"').replace('class="avatar-initial"', 'class="top-avatar-initial"')}</button>
+        <div class="avatar-dropdown" id="avatarDropdown" hidden>
+          <a href="#/profile">ನನ್ನ ಪ್ರೊಫೈಲ್</a>
+          <a href="#/settings">ಸೆಟ್ಟಿಂಗ್ಸ್</a>
+          <button type="button" id="logoutBtn">ಲಾಗ್ಔಟ್</button>
+        </div>
+      </div>`;
+    $("#bellBtn").onclick = () => { location.hash = "#/notifications"; };
+    $("#avatarBtn").onclick = () => {
+      const dd = $("#avatarDropdown");
+      dd.hidden = !dd.hidden;
+    };
+    $("#avatarDropdown").addEventListener("click", (e) => {
+      if (e.target.closest("a, button")) $("#avatarDropdown").hidden = true;
+    });
     $("#logoutBtn").onclick = async () => {
       await signOut(auth);
       toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ");
@@ -292,6 +364,31 @@ function renderTopActions() {
   } else {
     el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/login">ಲಾಗಿನ್</a>`;
   }
+}
+
+// Avatar dropdown ಹೊರಗೆ ಎಲ್ಲಾದರೂ click ಮಾಡಿದರೆ ಮುಚ್ಚಿ (ಒಮ್ಮೆ ಮಾತ್ರ ನೋಂದಾಯಿಸಿ).
+document.addEventListener("click", (e) => {
+  const dd = $("#avatarDropdown");
+  if (dd && !dd.hidden && !e.target.closest(".avatar-menu")) dd.hidden = true;
+});
+
+// Bell badge: ಓದದ ಅಧಿಸೂಚನೆಗಳ ಎಣಿಕೆ (live). ಒಂದೇ where — composite index ಬೇಡ.
+function startNotifListener() {
+  if (notifUnsub) { notifUnsub(); notifUnsub = null; }
+  if (!state.user) return;
+  const q = query(collection(db, "notifications"), where("to", "==", state.user.uid));
+  notifUnsub = onSnapshot(q, (snap) => {
+    const badge = $("#bellBadge");
+    if (!badge) return;
+    let n = 0;
+    snap.forEach((d) => { if (d.data().read === false) n++; });
+    badge.textContent = n > 9 ? "9+" : String(n);
+    badge.hidden = n === 0;
+  }, () => {});
+}
+
+function stopNotifListener() {
+  if (notifUnsub) { notifUnsub(); notifUnsub = null; }
 }
 
 // ---------------- Auth state ----------------
@@ -311,8 +408,11 @@ if (isFirebaseConfigured) {
       if (!state.profile && !location.hash.startsWith("#/setup-profile") && !location.hash.startsWith("#/login")) {
         location.hash = "#/setup-profile";
       }
+    } else {
+      stopNotifListener();
     }
     renderTopActions();
+    startNotifListener();
     route();
   });
 }
@@ -429,6 +529,13 @@ function renderLogin() {
           <p class="center mt" id="forgotPwRow"><button type="button" class="read-more" id="forgotPw">ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?</button></p>
           <p class="center mt"><button type="button" class="read-more" id="toggleMode">ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ</button></p>
         </form>
+        <form id="mfaForm" class="login-anim a4" hidden>
+          <div class="field"><label for="mfaCode">2-step ಕೋಡ್</label>
+            <input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 ಅಂಕಿಯ ಕೋಡ್" required></div>
+          <p class="error" id="mfaError" hidden></p>
+          <button class="btn btn-shimmer btn-block" type="submit" id="mfaSubmit">ಖಚಿತಪಡಿಸಿ</button>
+          <p class="center mt"><button type="button" class="read-more" id="mfaCancel">ಹಿಂತಿರುಗಿ</button></p>
+        </form>
         <p class="login-about login-anim a5"><a href="#/about">ಕೋಶದ ಬಗ್ಗೆ</a></p>
       </div>
       <p class="login-foot login-anim a5">ಕವನ • ಕಥೆ • ಲೇಖನ • ಸ್ನೇಹಿತರು</p>
@@ -465,6 +572,10 @@ function renderLogin() {
         try {
           await signInWithRedirect(auth, provider);
         } catch (e2) { showAuthError(e2); }
+      } else if (e.code === "auth/multi-factor-auth-required") {
+        // ಈ ಖಾತೆಗೆ 2-step ಆನ್ ಆಗಿದೆ — ಕೋಡ್ ಕೇಳಿ.
+        pendingMfaResolver = getMultiFactorResolver(e);
+        showMfaForm();
       } else {
         showAuthError(e);
       }
@@ -480,9 +591,47 @@ function renderLogin() {
       if (mode === "login") await signInWithEmailAndPassword(auth, email, password);
       else await createUserWithEmailAndPassword(auth, email, password);
       toast("ಸ್ವಾಗತ!");
-    } catch (err) { showAuthError(err); }
+    } catch (err) {
+      if (err.code === "auth/multi-factor-auth-required") {
+        pendingMfaResolver = getMultiFactorResolver(err);
+        showMfaForm();
+      } else {
+        showAuthError(err);
+      }
+    }
     btn.disabled = false;
   };
+  // 2-step ಕೋಡ್ ನಮೂನೆ (MFA ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ).
+  function showMfaForm() {
+    $("#emailForm").hidden = true;
+    $("#mfaForm").hidden = false;
+    $("#mfaCode").focus();
+  }
+  function hideMfaForm() {
+    pendingMfaResolver = null;
+    $("#mfaForm").hidden = true;
+    $("#emailForm").hidden = false;
+    $("#mfaCode").value = "";
+  }
+  $("#mfaForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("#mfaCode").value.trim();
+    const btn = $("#mfaSubmit");
+    const errEl = $("#mfaError");
+    if (!pendingMfaResolver || !code) return;
+    btn.disabled = true;
+    try {
+      const assertion = TotpMultiFactorGenerator.assertionForSignIn(pendingMfaResolver.hints[0].uid, code);
+      await pendingMfaResolver.resolveSignIn(assertion);
+      pendingMfaResolver = null;
+      toast("ಸ್ವಾಗತ!");
+    } catch (err) {
+      errEl.textContent = authErrorText(err);
+      errEl.hidden = false;
+    }
+    btn.disabled = false;
+  };
+  $("#mfaCancel").onclick = () => { hideMfaForm(); };
   function showAuthError(e) {
     const el = $("#authError");
     el.textContent = authErrorText(e);
@@ -649,7 +798,7 @@ async function renderFeed() {
         `<button class="chip ${state.feedCategory === c ? "active" : ""}" data-cat="${c}">${c === "all" ? "ಎಲ್ಲಾ" : CATEGORIES[c]}</button>`).join("")}
     </div>
     <input class="search-box" id="feedSearch" type="search" placeholder="ಶೀರ್ಷಿಕೆ, ಬರಹ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರಿನಿಂದ ಹುಡುಕಿ..." value="${esc(state.feedSearch)}">
-    <div id="feedList">${loadingHtml()}</div>`;
+    <div id="feedList">${skeletonHtml(3)}</div>`;
   $("#feedSearch").addEventListener("input", (e) => {
     state.feedSearch = e.target.value;
     renderFeedList();
@@ -703,6 +852,7 @@ function renderFeedList() {
     return;
   }
   list.innerHTML = posts.map(postCardHtml).join("");
+  armPhotoFade(list);
 }
 
 async function onFeedClick(e) {
@@ -710,7 +860,6 @@ async function onFeedClick(e) {
   if (likeBtn) {
     e.stopPropagation();
     await toggleLike(likeBtn.dataset.like);
-    if (!document.querySelector("#feedList")) route(); // feed ನಲ್ಲಿಲ್ಲದಿದ್ದರೆ ಈ ಪುಟವನ್ನು refresh ಮಾಡಿ
     return;
   }
   const shareBtn = e.target.closest("[data-share]");
@@ -721,25 +870,81 @@ async function onFeedClick(e) {
   if (card) location.hash = `#/post/${card.dataset.post}`;
 }
 
+// Like ಬಟನ್‌ನ ಒಳಭಾಗ (ಹೃದಯ + ಎಣಿಕೆ) — optimistic update ಗೆ ಮತ್ತೆ ಬಳಸಲಾಗುತ್ತದೆ.
+function likeBtnInner(liked, count) {
+  return `<svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        ${count}`;
+}
+
+// ಪರದೆಯಲ್ಲಿರುವ ಎಲ್ಲಾ like ಬಟನ್‌ಗಳನ್ನು (feed + post ಪುಟ) ಒಂದೇ ಸಲ ನವೀಕರಿಸಿ.
+function updateLikeButtons(postId, animate) {
+  const liked = state.likedPostIds.has(postId);
+  const p = state.feedPosts.find((x) => x.id === postId);
+  const count = p ? (p.likesCount || 0) : 0;
+  const heartSvg = `<svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>`;
+  document.querySelectorAll(`[data-like="${postId}"]`).forEach((btn) => {
+    const wasLiked = btn.classList.contains("liked");
+    btn.classList.toggle("liked", liked);
+    btn.innerHTML = likeBtnInner(liked, count);
+    if (animate && liked && !wasLiked) popHeart(btn);
+  });
+  const postBtn = $("#likeBtn");
+  if (postBtn && postBtn.dataset.postId === postId) {
+    const wasLiked = postBtn.classList.contains("liked");
+    postBtn.classList.toggle("liked", liked);
+    postBtn.innerHTML = `${heartSvg}
+    <span id="likeCount">${count}</span>`;
+    if (animate && liked && !wasLiked) popHeart(postBtn);
+  }
+}
+
+// Like ಮಾಡಿದಾಗ ಹೃದಯ ಒಮ್ಮೆ pop ಆಗಲಿ (Instagram ತರಹ).
+function popHeart(btn) {
+  const svg = btn.querySelector("svg");
+  if (!svg) return;
+  svg.classList.remove("pop");
+  void svg.getBoundingClientRect();
+  svg.classList.add("pop");
+  svg.addEventListener("animationend", () => svg.classList.remove("pop"), { once: true });
+}
+
 async function toggleLike(postId) {
   if (!requireAuth()) return;
   const likeRef = doc(db, "posts", postId, "likes", state.user.uid);
   const postRef = doc(db, "posts", postId);
+  // ಬರಹ feed cache ನಲ್ಲಿ ಇಲ್ಲದಿದ್ದರೆ (post ಪುಟದಿಂದ ನೇರವಾಗಿ ಬಂದಾಗ) ತಂದುಕೊಳ್ಳಿ.
+  let p = state.feedPosts.find((x) => x.id === postId);
+  if (!p) {
+    try {
+      const s = await getDoc(postRef);
+      if (s.exists()) { p = { id: postId, ...s.data() }; state.feedPosts.push(p); }
+    } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+  }
+  const wasLiked = state.likedPostIds.has(postId);
+  // Optimistic: ಬಟನ್ + ಎಣಿಕೆ ಕೂಡಲೇ ಬದಲಾಯಿಸಿ; Firestore ವಿಫಲವಾದರೆ ಹಿಂತಿರುಗಿಸಿ.
+  if (wasLiked) state.likedPostIds.delete(postId);
+  else state.likedPostIds.add(postId);
+  if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (wasLiked ? -1 : 1));
+  updateLikeButtons(postId, true);
   try {
-    const snap = await getDoc(likeRef);
-    if (snap.exists()) {
+    if (wasLiked) {
       await deleteDoc(likeRef);
       await updateDoc(postRef, { likesCount: increment(-1) });
-      state.likedPostIds.delete(postId);
     } else {
       await setDoc(likeRef, { createdAt: serverTimestamp() });
       await updateDoc(postRef, { likesCount: increment(1) });
-      state.likedPostIds.add(postId);
+      // ಬರಹದ ಮಾಲೀಕರಿಗೆ ಅಧಿಸೂಚನೆ (ತನ್ನದೇ ಬರಹಕ್ಕೆ ಹೋಗುವುದಿಲ್ಲ).
+      if (p?.authorId) sendNotification(p.authorId, "like", `${state.profile.displayName} ನಿಮ್ಮ ಬರಹವನ್ನು ಇಷ್ಟಪಟ್ಟರು: ${p.title || "ಬರಹ"}`, postId);
     }
-    const p = state.feedPosts.find((x) => x.id === postId);
-    if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (state.likedPostIds.has(postId) ? 1 : -1));
-    renderFeedList();
-  } catch (err) { console.error(err); toast("Like ಮಾಡಲಾಗಲಿಲ್ಲ."); }
+  } catch (err) {
+    console.error(err);
+    // ಹಿಂತಿರುಗಿಸಿ
+    if (wasLiked) state.likedPostIds.add(postId);
+    else state.likedPostIds.delete(postId);
+    if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (wasLiked ? 1 : -1));
+    updateLikeButtons(postId, false);
+    toast("Like ಮಾಡಲಾಗಲಿಲ್ಲ.");
+  }
 }
 
 async function sharePost(postId) {
@@ -951,6 +1156,9 @@ async function renderPost(postId) {
   if (state.user) {
     try { isLiked = (await getDoc(doc(db, "posts", postId, "likes", state.user.uid))).exists(); } catch (e) { isLiked = false; }
   }
+  // liked ಸ್ಥಿತಿಯನ್ನು state ನೊಂದಿಗೆ ಸಿಂಕ್ ಮಾಡಿ (toggleLike optimistic update ಗೆ ಬೇಕು).
+  if (isLiked) state.likedPostIds.add(postId);
+  else state.likedPostIds.delete(postId);
 
   const commentsSnap = await getDocs(query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc"), limit(100))).catch(() => null);
   const comments = commentsSnap ? commentsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
@@ -970,7 +1178,7 @@ async function renderPost(postId) {
       <div class="post-content ${post.category === "kavana" ? "poem" : ""}">${esc(post.content)}</div>
       ${post.photoURL ? `<img class="post-photo" src="${esc(post.photoURL)}" alt="">` : ""}
       <div class="post-actions">
-        <button class="action-btn ${isLiked ? "liked" : ""}" id="likeBtn">
+        <button class="action-btn ${isLiked ? "liked" : ""}" id="likeBtn" data-post-id="${esc(postId)}">
           <svg viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
           <span id="likeCount">${post.likesCount || 0}</span>
         </button>
@@ -1002,10 +1210,11 @@ async function renderPost(postId) {
       ${!state.user && canComment ? `<p class="muted small center">ಕಾಮೆಂಟ್ ಮಾಡಲು <a href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>.</p>` : ""}
     </div>`;
 
+  armPhotoFade(view);
   $("#likeBtn").onclick = async () => {
     if (!requireAuth()) return;
     await toggleLike(postId);
-    route();
+    // optimistic update ಈಗಾಗಲೇ ಬಟನ್ ನವೀಕರಿಸಿದೆ — ಪುಟವನ್ನು ಮತ್ತೆ ಲೋಡ್ ಮಾಡಬೇಡಿ.
   };
   $("#shareBtn2").onclick = async () => {
     state.feedPosts = state.feedPosts.some((x) => x.id === postId) ? state.feedPosts : [{ ...post }];
@@ -1038,10 +1247,70 @@ async function renderPost(postId) {
           createdAt: serverTimestamp(),
         });
         await updateDoc(doc(db, "posts", postId), { commentsCount: increment(1) });
+        sendNotification(post.authorId, "comment", `${state.profile.displayName} ನಿಮ್ಮ ಬರಹಕ್ಕೆ ಕಾಮೆಂಟ್ ಮಾಡಿದರು: ${text.slice(0, 80)}`, postId);
         toast("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಿದೆ");
         route();
       } catch (err) { console.error(err); toast("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ."); }
     };
+  }
+}
+
+// ============================================================
+// ಅಧಿಸೂಚನೆಗಳು
+// ============================================================
+async function renderNotifications() {
+  if (!requireAuth()) return;
+  view.innerHTML = `
+    <div class="card">
+      <div class="row space-between">
+        <h2>ಅಧಿಸೂಚನೆಗಳು</h2>
+        <button class="btn btn-sm" id="markAllReadBtn" type="button">ಎಲ್ಲವನ್ನೂ ಓದಿದೆ</button>
+      </div>
+      <div id="notifList">${skeletonHtml(3)}</div>
+    </div>`;
+  $("#markAllReadBtn").onclick = async () => {
+    try {
+      const snap = await getDocs(query(collection(db, "notifications"), where("to", "==", state.user.uid)));
+      const unread = snap.docs.filter((d) => d.data().read === false);
+      for (let i = 0; i < unread.length; i += 450) {
+        const batch = writeBatch(db);
+        unread.slice(i, i + 450).forEach((d) => batch.update(d.ref, { read: true }));
+        await batch.commit();
+      }
+      toast("ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ");
+      route();
+    } catch (e) { toast("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
+  };
+  try {
+    const snap = await getDocs(query(collection(db, "notifications"), where("to", "==", state.user.uid)));
+    const list = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => {
+        const ta = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
+        const tb = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
+        return tb - ta;
+      });
+    const box = $("#notifList");
+    if (!list.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಅಧಿಸೂಚನೆಯೂ ಇಲ್ಲ.</p>`; return; }
+    box.innerHTML = list.map((n) => `
+      <div class="notif ${n.read ? "" : "unread"}" data-notif="${esc(n.id)}" data-post="${esc(n.postId || "")}" data-type="${esc(n.type || "")}">
+        <span class="notif-dot" aria-hidden="true"></span>
+        <div class="notif-body">
+          <div class="notif-text">${esc(n.text || "")}</div>
+          <div class="post-time">${timeAgo(n.createdAt)}</div>
+        </div>
+      </div>`).join("");
+    box.querySelectorAll("[data-notif]").forEach((el) => {
+      el.onclick = async () => {
+        try { await updateDoc(doc(db, "notifications", el.dataset.notif), { read: true }); } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+        el.classList.remove("unread");
+        if (el.dataset.post) location.hash = `#/post/${el.dataset.post}`;
+        else if ((el.dataset.type || "").startsWith("friend")) location.hash = "#/friends";
+      };
+    });
+  } catch (e) {
+    console.error(e);
+    $("#notifList").innerHTML = `<p class="muted">ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
   }
 }
 
@@ -1202,6 +1471,7 @@ async function sendFriendRequest(toUid, toUser) {
       status: "pending",
       createdAt: serverTimestamp(),
     });
+    sendNotification(toUid, "friend_request", `${state.profile.displayName} (@${state.profile.username}) ನಿಮಗೆ ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿದ್ದಾರೆ`);
     toast("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ");
     route();
   } catch (e) { console.error(e); toast("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ."); }
@@ -1224,6 +1494,7 @@ async function acceptFriendRequest(fromUid, fromUser) {
     batch.update(doc(db, "friendRequests", state.user.uid, "requests", fromUid), { status: "accepted" });
     await batch.commit();
     state.friends.add(fromUid);
+    sendNotification(fromUid, "friend_accept", `${state.profile.displayName} ನಿಮ್ಮ ಸ್ನೇಹಿತರ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದರು`);
     toast("ಸ್ನೇಹಿತರಾದಿರಿ!");
     route();
   } catch (e) { console.error(e); toast("ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ."); }
@@ -1280,6 +1551,24 @@ async function renderSettings() {
       <h3>ಪಾಸ್‌ವರ್ಡ್</h3>
       <p class="muted">ನೀವು Google ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡುತ್ತೀರಿ — ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾವಣೆ Google ಖಾತೆಯಲ್ಲಿ ಮಾಡಬೇಕು.</p>
     </div>`}
+    <div class="card">
+      <h3>2-step authentication</h3>
+      <div id="mfaBox">${loadingHtml("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")}</div>
+    </div>
+    <div class="card danger-zone">
+      <h3>ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</h3>
+      <p class="muted">ಈ ಕ್ರಮೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಎಲ್ಲಾ ಬರಹಗಳು, ಕಾಮೆಂಟ್‌ಗಳು, like ಗಳು, ಕಥೆಗಳು, ಸ್ನೇಹಿತರ ಪಟ್ಟಿ ಮತ್ತು ಅಧಿಸೂಚನೆಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ.</p>
+      <button class="btn btn-block" id="deleteAccountBtn" type="button">ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</button>
+      <div id="deleteFlow" hidden>
+        <p class="muted" style="margin-top:12px">ಖಚಿತಪಡಿಸಲು, ಕೆಳಗೆ <b>ಅಳಿಸಿ</b> ಎಂದು ಟೈಪ್ ಮಾಡಿ:</p>
+        <div class="field"><input id="deleteConfirmText" placeholder="ಅಳಿಸಿ" autocomplete="off"></div>
+        ${isEmailUser ? `<div class="field"><label for="deletePassword">ಪಾಸ್‌ವರ್ಡ್ (ಖಚಿತಪಡಿಸಲು)</label>
+          <input id="deletePassword" type="password" autocomplete="current-password" placeholder="ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್"></div>` : ``}
+        <p class="error" id="deleteError" hidden></p>
+        <p class="muted small" id="deleteProgress" hidden></p>
+        <button class="btn btn-block" id="deleteConfirmBtn" type="button">ಖಚಿತ — ಖಾತೆ ಅಳಿಸಿ</button>
+      </div>
+    </div>
     <div class="card center">
       <button class="btn btn-ghost" id="logoutBtn2">ಲಾಗ್ಔಟ್</button>
     </div>`;
@@ -1370,6 +1659,195 @@ async function renderSettings() {
       btn.disabled = false;
     };
   }
+
+  // ---------- 2-step authentication (TOTP authenticator app) ----------
+  let totpSecret = null;
+  async function renderMfaBox() {
+    const box = $("#mfaBox");
+    if (!box) return;
+    let factors = [];
+    try {
+      factors = multiFactor(state.user).enrolledFactors || [];
+    } catch (e) { console.error(e); }
+    const totp = factors.find((f) => f.factorId === "totp");
+    if (totp) {
+      box.innerHTML = `
+        <p><b>2-step ಆನ್ ಆಗಿದೆ.</b> <span class="muted">(${esc(totp.displayName || "Authenticator app")})</span></p>
+        <p class="muted small">ಲಾಗಿನ್ ಮಾಡುವಾಗ authenticator app ನ 6 ಅಂಕಿಯ ಕೋಡ್ ಕೇಳಲಾಗುತ್ತದೆ. Authenticator app ಕಳೆದುಹೋದರೆ ಖಾತೆ lock ಆಗಬಹುದು — ಆಫ್ ಮಾಡುವ ಮುನ್ನ ಯೋಚಿಸಿ.</p>
+        <button class="btn btn-outline" id="mfaOffBtn" type="button">2-step ಆಫ್ ಮಾಡಿ</button>
+        <p class="error" id="mfaBoxError" hidden></p>`;
+      $("#mfaOffBtn").onclick = async () => {
+        if (!confirm("2-step authentication ಆಫ್ ಮಾಡಬೇಕೇ?")) return;
+        try {
+          await multiFactor(state.user).unenroll(totp);
+          toast("2-step ಆಫ್ ಮಾಡಲಾಗಿದೆ");
+          renderMfaBox();
+        } catch (err) {
+          const el = $("#mfaBoxError");
+          el.textContent = err.code === "auth/requires-recent-login" ? "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ." : "ಆಫ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+          el.hidden = false;
+        }
+      };
+      return;
+    }
+    box.innerHTML = `
+      <p class="muted">ಲಾಗಿನ್ ಗೆ ಎರಡನೇ ಹಂತ ಸೇರಿಸಿ — authenticator app (ಉದಾ: Google Authenticator) ನ 6 ಅಂಕಿಯ ಕೋಡ್. SMS ಬೇಡ, ಉಚಿತ.</p>
+      <button class="btn" id="mfaOnBtn" type="button">2-step ಆನ್ ಮಾಡಿ</button>
+      <div id="mfaEnrollBox" hidden></div>
+      <p class="error" id="mfaBoxError" hidden></p>`;
+    $("#mfaOnBtn").onclick = async () => {
+      const errEl = $("#mfaBoxError");
+      const enrollBox = $("#mfaEnrollBox");
+      try {
+        const session = await multiFactor(state.user).getSession();
+        totpSecret = await TotpMultiFactorGenerator.generateSecret(session);
+        enrollBox.hidden = false;
+        enrollBox.innerHTML = `
+          <p class="muted" style="margin-top:12px">Authenticator app ತೆರೆಯಿರಿ → ಖಾತೆ ಸೇರಿಸಿ → <b>setup key ಹಾಕಿ</b> ಆಯ್ಕೆ ಮಾಡಿ, ಕೆಳಗಿನ key ಹಾಕಿ:</p>
+          <p class="mono">${esc(totpSecret.secretKey)}</p>
+          <button class="btn btn-outline btn-sm" id="mfaCopyKey" type="button">Key ನಕಲಿಸಿ</button>
+          <div class="field" style="margin-top:12px"><label for="mfaEnrollCode">App ನಲ್ಲಿ ಬರುವ 6 ಅಂಕಿಯ ಕೋಡ್</label>
+            <input id="mfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+          <button class="btn btn-block" id="mfaVerifyBtn" type="button">ಖಚಿತಪಡಿಸಿ ಆನ್ ಮಾಡಿ</button>`;
+        $("#mfaCopyKey").onclick = async () => {
+          try { await navigator.clipboard.writeText(totpSecret.secretKey); toast("Key ನಕಲಿಸಲಾಗಿದೆ"); }
+          catch (e) { toast("ನಕಲಿಸಲಾಗಲಿಲ್ಲ — key ಕೈಯಾರೆ ಬರೆಯಿರಿ"); }
+        };
+        $("#mfaVerifyBtn").onclick = async () => {
+          const code = $("#mfaEnrollCode").value.trim();
+          if (!code) return;
+          try {
+            const assertion = TotpMultiFactorGenerator.assertionForEnrollment(totpSecret, code);
+            await multiFactor(state.user).enroll(assertion, "Authenticator app");
+            toast("2-step ಆನ್ ಆಗಿದೆ!");
+            renderMfaBox();
+          } catch (err) {
+            errEl.textContent = err.code === "auth/requires-recent-login" ? "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ." : authErrorText(err);
+            errEl.hidden = false;
+          }
+        };
+      } catch (err) {
+        errEl.textContent = err.code === "auth/requires-recent-login" ? "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ." : "2-step ಶುರು ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+        errEl.hidden = false;
+      }
+    };
+  }
+  renderMfaBox();
+
+  // ---------- ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ ----------
+  $("#deleteAccountBtn").onclick = () => {
+    $("#deleteFlow").hidden = false;
+    $("#deleteConfirmText").focus();
+  };
+  $("#deleteConfirmBtn").onclick = async () => {
+    const errEl = $("#deleteError");
+    const progEl = $("#deleteProgress");
+    const btn = $("#deleteConfirmBtn");
+    const showErr = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+    const progress = (msg) => { progEl.hidden = false; progEl.textContent = msg; };
+    if ($("#deleteConfirmText").value.trim() !== "ಅಳಿಸಿ") {
+      showErr("ಖಚಿತಪಡಿಸಲು ಅಳಿಸಿ ಎಂದು ಟೈಪ್ ಮಾಡಿ.");
+      return;
+    }
+    errEl.hidden = true;
+    btn.disabled = true;
+    const uid = state.user.uid;
+    const username = state.profile.username;
+    const batchDelete = async (refs) => {
+      for (let i = 0; i < refs.length; i += 450) {
+        const batch = writeBatch(db);
+        refs.slice(i, i + 450).forEach((r) => batch.delete(r));
+        await batch.commit();
+      }
+    };
+    try {
+      // 1. ಮತ್ತೆ ಖಚಿತಪಡಿಸಿ (recent login ಬೇಕು)
+      progress("ಖಾತೆಯನ್ನು ಖಚಿತಪಡಿಸಲಾಗುತ್ತಿದೆ...");
+      if (isEmailUser) {
+        const pw = $("#deletePassword").value;
+        if (!pw) { showErr("ಖಚಿತಪಡಿಸಲು ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ."); btn.disabled = false; return; }
+        const cred = EmailAuthProvider.credential(state.user.email, pw);
+        await reauthenticateWithCredential(state.user, cred);
+      } else {
+        await reauthenticateWithPopup(state.user, new GoogleAuthProvider());
+      }
+      // 2. ನಿಮ್ಮ ಬರಹಗಳು + ಅವುಗಳ ಕಾಮೆಂಟ್/like ಗಳು
+      progress("ನಿಮ್ಮ ಬರಹಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const postsSnap = await getDocs(query(collection(db, "posts"), where("authorId", "==", uid)));
+      for (const postDoc of postsSnap.docs) {
+        const [cSnap, lSnap] = await Promise.all([
+          getDocs(collection(db, "posts", postDoc.id, "comments")),
+          getDocs(collection(db, "posts", postDoc.id, "likes")),
+        ]);
+        await batchDelete([...cSnap.docs.map((d) => d.ref), ...lSnap.docs.map((d) => d.ref)]);
+      }
+      await batchDelete(postsSnap.docs.map((d) => d.ref));
+      // 3. ಬೇರೆಯವರ ಬರಹಗಳ ಮೇಲಿನ ನಿಮ್ಮ ಕಾಮೆಂಟ್‌ಗಳು (+ ಎಣಿಕೆ ಸರಿಪಡಿಸಿ)
+      progress("ನಿಮ್ಮ ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const myComments = await getDocs(query(collectionGroup(db, "comments"), where("authorId", "==", uid)));
+      for (const d of myComments.docs) {
+        const postRef = d.ref.parent.parent;
+        if (postRef) { try { await updateDoc(postRef, { commentsCount: increment(-1) }); } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ } }
+      }
+      await batchDelete(myComments.docs.map((d) => d.ref));
+      // 4. ಬೇರೆಯವರ ಬರಹಗಳ ಮೇಲಿನ ನಿಮ್ಮ like ಗಳು (+ ಎಣಿಕೆ ಸರಿಪಡಿಸಿ)
+      progress("ನಿಮ್ಮ like ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const allLikes = await getDocs(collectionGroup(db, "likes"));
+      const myLikes = allLikes.docs.filter((d) => d.id === uid);
+      for (const d of myLikes) {
+        const postRef = d.ref.parent.parent;
+        if (postRef) { try { await updateDoc(postRef, { likesCount: increment(-1) }); } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ } }
+      }
+      await batchDelete(myLikes.map((d) => d.ref));
+      // 5. ನಿಮ್ಮ ಕಥೆಗಳು
+      progress("ನಿಮ್ಮ ಕಥೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const myStories = await getDocs(query(collection(db, "stories"), where("authorId", "==", uid)));
+      await batchDelete(myStories.docs.map((d) => d.ref));
+      // 6. ಸ್ನೇಹಿತರ ಪಟ್ಟಿ (ಎರಡೂ ಕಡೆ)
+      progress("ಸ್ನೇಹಿತರ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const myFriends = await getDocs(collection(db, "friends", uid, "list"));
+      const friendRefs = [];
+      myFriends.docs.forEach((d) => {
+        friendRefs.push(d.ref);
+        friendRefs.push(doc(db, "friends", d.id, "list", uid));
+      });
+      await batchDelete(friendRefs);
+      // 7. ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳು (ಬಂದಿರುವ + ಕಳುಹಿಸಿದ)
+      progress("ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const incoming = await getDocs(collection(db, "friendRequests", uid, "requests"));
+      const allReqs = await getDocs(collectionGroup(db, "requests"));
+      const outgoing = allReqs.docs.filter((d) => d.id === uid);
+      await batchDelete([...incoming.docs.map((d) => d.ref), ...outgoing.map((d) => d.ref)]);
+      // 8. ಅಧಿಸೂಚನೆಗಳು (ಬಂದಿರುವ + ಕಳುಹಿಸಿದ)
+      progress("ಅಧಿಸೂಚನೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const [toMe, fromMe] = await Promise.all([
+        getDocs(query(collection(db, "notifications"), where("to", "==", uid))),
+        getDocs(query(collection(db, "notifications"), where("from", "==", uid))),
+      ]);
+      await batchDelete([...toMe.docs.map((d) => d.ref), ...fromMe.docs.map((d) => d.ref)]);
+      // 9. ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ + ಪ್ರೊಫೈಲ್
+      progress("ಪ್ರೊಫೈಲ್ ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      await deleteDoc(doc(db, "usernames", username));
+      await deleteDoc(doc(db, "users", uid));
+      // 10. Auth ಖಾತೆ
+      progress("ಖಾತೆ ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      await deleteUser(auth.currentUser);
+      toast("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ");
+      location.hash = "#/login";
+    } catch (err) {
+      console.error(err);
+      if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
+        showErr("ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.");
+      } else if (err.code === "auth/requires-recent-login") {
+        showErr("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.");
+      } else if (err.code === "auth/popup-blocked" || err.code === "auth/popup-closed-by-user") {
+        showErr("Popup ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      } else {
+        showErr(`ಅಳಿಸುವಾಗ ತಪ್ಪಾಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. (${err.code || err.message || ""})`);
+      }
+      btn.disabled = false;
+    }
+  };
 }
 
 // ============================================================

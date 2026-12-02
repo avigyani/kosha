@@ -17,6 +17,8 @@ rules_version = '2';
 //  • ಕಾಮೆಂಟ್‌ಗಳು: ಲಾಗಿನ್ ಆದವರು ಬರೆಯಬಹುದು; ಕಾಮೆಂಟ್ ಬರೆದವರು ಅಥವಾ
 //    ಪೋಸ್ಟ್ ಮಾಲೀಕರು ಅಳಿಸಬಹುದು.
 //  • ಸ್ನೇಹಿತರ ವಿನಂತಿ/ಪಟ್ಟಿ: ಸಂಬಂಧಪಟ್ಟ ಇಬ್ಬರಿಗೆ ಮಾತ್ರ ಗೋಚರ.
+//  • ಅಧಿಸೂಚನೆಗಳು: ಸ್ವೀಕರಿಸುವವರು ಮಾತ್ರ ಓದಬಹುದು; ಕಳುಹಿಸಿದವರು ಬರೆಯಬಹುದು.
+//  • ಖಾತೆ ಅಳಿಸುವಾಗ ಮಾಲೀಕರು ತಮ್ಮ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬಹುದು.
 //  • ಕಥೆಗಳು (stories): ಎಲ್ಲರೂ ಓದಬಹುದು; ತಮ್ಮದೇ ಕಥೆಯನ್ನು
 //    ರಚಿಸಬಹುದು/ಅಳಿಸಬಹುದು. (24 ಗಂಟೆ ಅವಧಿ ಮುಗಿದ ಕಥೆಗಳನ್ನು
 //    ಆ್ಯಪ್‌ನಲ್ಲೇ ತೋರಿಸುವುದಿಲ್ಲ.)
@@ -45,7 +47,8 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId) || canSeeProfile(userId);
       allow create, update: if isOwner(userId);
-      allow delete: if false;
+      // ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುವಾಗ ಮಾಲೀಕರು ತಮ್ಮ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬಹುದು.
+      allow delete: if isOwner(userId);
     }
 
     // ---- ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ (ಅನನ್ಯತೆ) ----
@@ -114,6 +117,21 @@ service cloud.firestore {
         && request.resource.data.authorId == request.auth.uid;
       allow delete: if isSignedIn()
         && resource.data.authorId == request.auth.uid;
+    }
+
+    // ---- ಅಧಿಸೂಚನೆಗಳು (like / comment / ಸ್ನೇಹಿತರ ವಿನಂತಿ) ----
+    // ಬರೆಯುವವರು from == ತಾವೇ ಆಗಿರಬೇಕು; ಓದುವುದು/ಓದಿದೆ ಎಂದು ಗುರುತಿಸುವುದು
+    // ಸ್ವೀಕರಿಸುವವರಿಗೆ ಮಾತ್ರ; ಅಳಿಸುವುದು ಸ್ವೀಕರಿಸುವವರು ಅಥವಾ ಕಳುಹಿಸಿದವರಿಗೆ.
+    match /notifications/{notifId} {
+      allow read: if isSignedIn()
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.from == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isSignedIn()
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
     }
   }
 }

@@ -25,10 +25,10 @@
   --accent-bright: #177E70;
   --accent-soft: #E2EFEB;
   --accent-light: #D9A85F;
-  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   margin: 0;
   background: var(--cream);
@@ -66,13 +66,37 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 }
 .top-nav a:hover { text-decoration: none; background: rgba(255, 255, 255, .10); }
 .top-nav a.active { color: var(--accent-light); background: rgba(255, 255, 255, .16); }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: #FAF6EF; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: #FAF6EF; font-family: "Tiro Kannada", "Noto Serif Kannada", serif; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
 .brand:hover { text-decoration: none; }
 .brand-logo { width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
 .brand-text { line-height: 1.1; }
 .brand .brand-text > span { display: block; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 11px; font-weight: 500; color: var(--copper-light); letter-spacing: 1.5px; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .top-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--copper-light); }
+.avatar-btn { background: none; border: none; padding: 0; border-radius: 50%; display: flex; }
+.avatar-menu { position: relative; display: flex; }
+.avatar-dropdown {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18); min-width: 180px; padding: 6px;
+}
+.avatar-dropdown a, .avatar-dropdown button {
+  display: block; width: 100%; text-align: left; padding: 9px 12px;
+  border: none; background: none; font-size: 14px; font-weight: 600; color: var(--ink);
+  border-radius: 8px; text-decoration: none;
+}
+.avatar-dropdown a:hover, .avatar-dropdown button:hover { background: var(--cream-2); text-decoration: none; }
+/* ಅಧಿಸೂಚನೆ ಗಂಟೆ (bell) */
+.bell-btn { position: relative; background: none; border: none; color: #FAF6EF; padding: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.bell-btn:hover { background: rgba(255, 255, 255, .12); }
+.bell-btn svg { width: 22px; height: 22px; }
+.bell-badge {
+  position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; border-radius: 999px;
+  background: var(--copper); color: #fff; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  border: 2px solid var(--teal);
+}
+.bell-badge[hidden] { display: none; }
 .top-avatar-initial {
   width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--copper-light);
   background: var(--copper); color: #fff;
@@ -152,8 +176,8 @@ input[type="file"] { padding: 6px 0; }
 .hero-logo-img { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 10px; box-shadow: 0 6px 18px rgba(9, 56, 56, .25); display: block; }
 .login-logo-img { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 10px; box-shadow: 0 8px 24px rgba(9, 56, 56, .35); display: block; }
 .hero .logo-big {
-  font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
-  font-size: 56px; font-weight: 700; color: var(--accent-dark); line-height: 1;
+  font-family: "Tiro Kannada", "Noto Serif Kannada", serif;
+  font-size: 56px; font-weight: 400; color: var(--accent-dark); line-height: 1;
 }
 .hero .tagline { font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 22px; font-weight: 600; color: var(--accent-dark); margin-top: 4px; line-height: 1.9; }
 .hero .hero-subtitle { font-size: 16px; color: var(--ink-soft); margin-top: 4px; }
@@ -347,7 +371,7 @@ body.page-friends {
 body.page-post {
   --accent: #14532D; --accent-dark: #0E3D20; --accent-bright: #1E6B3C;
   --accent-soft: #E3EFE6; --accent-light: #9CC8A8;
-  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-create {
   --accent: #177E70; --accent-dark: #0F4C4C; --accent-bright: #1B8A7A;
@@ -362,13 +386,13 @@ body.page-settings {
 body.page-about {
   --accent: #C08A3E; --accent-dark: #96692A; --accent-bright: #D9A85F;
   --accent-soft: #F7ECDA; --accent-light: #E8C88F;
-  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 /* Stories viewer — ನೇರಳೆ (violet) ಛಾಯೆ */
 body.page-stories {
   --accent: #5B4B8A; --accent-dark: #453A6B; --accent-bright: #7A68AD;
   --accent-soft: #E9E5F5; --accent-light: #C3B8E8;
-  --heading-font: "Noto Serif Kannada", "Tiro Kannada", serif;
+  --heading-font: "Tiro Kannada", "Noto Serif Kannada", serif;
 }
 body.page-stories .modal-backdrop { background: rgba(36, 27, 58, .88); }
 body.page-stories .story-viewer { background: linear-gradient(180deg, #241B3A 0%, #3A2E5C 100%); }
@@ -406,18 +430,27 @@ body.login-screen #setupBanner { display: none; }
   border-radius: 26px; padding: 38px 22px 22px;
   box-shadow: 0 24px 60px rgba(4, 32, 30, .45);
 }
-/* ಹೊಳೆಯುವ ಲೋಗೋ */
+/* ಹೊಳೆಯುವ ಲೋಗೋ — gradient + shimmer; line-height/padding ಜಾಸ್ತಿ ಇರುವುದರಿಂದ
+   ಕನ್ನಡದ ಮೇಲಿನ ಗುರುತುಗಳು (ಕೊ bend, ಶ ಕೊಂಬು) ಕತ್ತಾಗುವುದಿಲ್ಲ. */
 .login-logo {
-  font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
-  font-size: 48px; font-weight: 700; line-height: 1.5; text-align: center;
+  font-family: "Tiro Kannada", "Noto Serif Kannada", serif;
+  font-size: 48px; font-weight: 400; line-height: 1.5; text-align: center;
   padding: 6px 0 4px;
-  color: #0F4C4C;
+  display: inline-block;
+  background: linear-gradient(110deg, #0F4C4C 35%, #C08A3E 50%, #0F4C4C 65%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: logoShimmer 5s ease-in-out infinite alternate;
+}
+@keyframes logoShimmer {
+  from { background-position: 110% 0; }
+  to { background-position: -10% 0; }
 }
 .login-tagline { text-align: center; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 21px; font-weight: 600; color: var(--teal-dark); margin: 4px 0 8px; line-height: 1.9; }
 .login-subtitle { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 4px 0 0; }
 /* ಹಂತ ಹಂತವಾಗಿ ಮೇಲೆ ಬರುವ entrance */
 .login-anim { opacity: 0; animation: riseIn .55s cubic-bezier(.22, .9, .3, 1) forwards; }
-.login-anim.a1 { animation-delay: .05s; }
+.login-anim.a1 { animation-delay: .05s; text-align: center; }
 .login-anim.a2 { animation-delay: .18s; }
 .login-anim.a3 { animation-delay: .3s; }
 .login-anim.a4 { animation-delay: .42s; }
@@ -456,15 +489,59 @@ body.login-screen #setupBanner { display: none; }
 /* ---------- Boot shell (app.js ಲೋಡ್ ಆಗುವ ಮುನ್ನಿನ ತಾತ್ಕಾಲಿಕ ಪರದೆ) ---------- */
 .boot-shell { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .boot-logo {
-  font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
-  font-size: 52px; font-weight: 700; color: var(--teal); line-height: 1;
+  font-family: "Tiro Kannada", "Noto Serif Kannada", serif;
+  font-size: 52px; font-weight: 400; color: var(--teal); line-height: 1;
   animation: bootPulse 1.6s ease-in-out infinite;
 }
 @keyframes bootPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 
 /* ---------- Reduced motion — ಅನಿಮೇಷನ್ ಬೇಡ ಎನ್ನುವವರಿಗೆ ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .login-blob, .btn-shimmer::after, .boot-logo { animation: none !important; }
+  .login-blob, .login-logo, .btn-shimmer::after, .boot-logo { animation: none !important; }
   .login-anim { opacity: 1; animation: none; }
   .story-progress .seg.active i { animation: none; }
+  .view-in { animation: none !important; }
+  .skel { animation: none !important; }
+  .action-btn.liked svg { animation: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ---------- FB/Insta polish: route fade, skeleton, heart pop, photo fade ---------- */
+.view-in { animation: viewFade .18s ease; }
+@keyframes viewFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Skeleton loading cards (feed) */
+.skel { display: block; border-radius: 8px; background: linear-gradient(90deg, #EFEFEF 25%, #F7F7F7 50%, #EFEFEF 75%); background-size: 200% 100%; animation: skelShimmer 1.2s ease-in-out infinite; }
+@keyframes skelShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skel-row { display: flex; align-items: center; gap: 10px; }
+.skel-avatar { width: 42px; height: 42px; border-radius: 50%; flex: 0 0 auto; }
+.skel-line { height: 13px; margin: 10px 0; }
+.skel-block { height: 120px; border-radius: 10px; }
+
+/* Like ಮಾಡಿದಾಗ ಹೃದಯ pop (Instagram ತರಹ) */
+.action-btn svg.pop { animation: heartPop .35s ease; }
+@keyframes heartPop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* ಪೋಸ್ಟ್ ಫೋಟೋ ನಿಧಾನವಾಗಿ ಕಾಣಿಸಿಕೊಳ್ಳುವುದು */
+.post-photo { opacity: 0; transition: opacity .4s ease; }
+.post-photo.loaded { opacity: 1; }
+
+/* ---------- ಅಧಿಸೂಚನೆಗಳು ---------- */
+.notif { display: flex; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 8px; }
+.notif:last-child { border-bottom: none; }
+.notif:hover { background: var(--cream-2); }
+.notif-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: transparent; margin-top: 7px; }
+.notif.unread .notif-dot { background: var(--copper); }
+.notif-body { flex: 1; }
+.notif-text { font-size: 15px; line-height: 1.5; }
+.notif.unread .notif-text { font-weight: 700; }
+
+/* ---------- ಖಾತೆ ಅಳಿಸುವ danger zone + 2-step secret ---------- */
+.danger-zone { border-top: 3px solid #B3261E; }
+.danger-zone h3 { color: #B3261E; }
+.mono {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  word-break: break-all; background: var(--cream-2);
+  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+  font-size: 15px; letter-spacing: 1px;
 }
