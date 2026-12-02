@@ -47,11 +47,9 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 /* ---------- Top bar (ಎಲ್ಲಾ ನ್ಯಾವಿಗೇಷನ್ ಇಲ್ಲೇ — ಮೊಬೈಲ್‌ನಲ್ಲೂ) ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  width: min(880px, calc(100% - 24px)); margin: 0 auto;
-  border-radius: 0 0 16px 16px;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   background: var(--teal); color: #FAF6EF;
-  padding: 8px 14px 0;
+  padding: 4px 14px 0;
   box-shadow: 0 2px 8px rgba(9, 56, 56, .30);
 }
 /* ಮೇಲಿನ ನ್ಯಾವ್ — ಮೊಬೈಲ್‌ನಲ್ಲಿ ಬ್ರಾಂಡ್ ಕೆಳಗೆ ಅಡ್ಡಲಾಗಿ scroll ಆಗುವ ಸಾಲು,
@@ -59,26 +57,26 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 .top-nav {
   order: 3; flex: 1 1 100%;
   display: flex; gap: 10px; overflow-x: auto;
-  padding: 6px 0 8px; margin-top: 8px; scrollbar-width: none;
+  padding: 4px 0 5px; margin-top: 4px; scrollbar-width: none;
   border-top: 1px solid rgba(255, 255, 255, .14);
 }
 .top-nav::-webkit-scrollbar { display: none; }
 .top-nav a {
   position: relative;
   flex: 1 1 0; min-width: 0; color: #DCE9E5; font-weight: 600; font-size: 13px;
-  padding: 10px 8px; border-radius: 999px; white-space: nowrap;
+  padding: 6px 8px; border-radius: 999px; white-space: nowrap;
   display: flex; align-items: center; justify-content: center;
 }
-.top-nav a svg { width: 28px; height: 28px; display: block; }
+.top-nav a svg { width: 24px; height: 24px; display: block; }
 .top-nav a:hover { text-decoration: none; background: rgba(255, 255, 255, .10); }
 .top-nav a.active { color: #FFFFFF; background: rgba(255, 255, 255, .16); }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: #FAF6EF; font-family: "Tiro Kannada", "Noto Serif Kannada", serif; font-size: 23px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: #FAF6EF; font-family: "Tiro Kannada", "Noto Serif Kannada", serif; font-size: 20px; font-weight: 700; line-height: 1.1; letter-spacing: .5px; }
 .brand:hover { text-decoration: none; }
-.brand-logo { width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.brand-logo { width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
 .brand-text { line-height: 1.1; }
 .brand .brand-text > span { display: block; font-family: "Noto Sans Kannada", "Noto Sans", system-ui, sans-serif; font-size: 11px; font-weight: 500; color: var(--copper-light); letter-spacing: 1.5px; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
-.top-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.top-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
 .avatar-btn { background: none; border: none; padding: 0; border-radius: 50%; display: flex; }
 .avatar-menu { position: relative; display: flex; }
 .avatar-dropdown {
@@ -93,9 +91,9 @@ input, textarea, select { font-family: inherit; font-size: 15px; color: var(--in
 }
 .avatar-dropdown a:hover, .avatar-dropdown button:hover { background: var(--cream-2); text-decoration: none; }
 /* ಅಧಿಸೂಚನೆ ಗಂಟೆ (bell) */
-.bell-btn { position: relative; background: none; border: none; color: #FAF6EF; padding: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.bell-btn { position: relative; background: none; border: none; color: #FAF6EF; padding: 5px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .bell-btn:hover { background: rgba(255, 255, 255, .12); }
-.bell-btn svg { width: 22px; height: 22px; }
+.bell-btn svg { width: 20px; height: 20px; }
 .bell-badge {
   position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; border-radius: 999px;
   background: var(--copper); color: #fff; font-size: 11px; font-weight: 700;
@@ -440,10 +438,10 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .divider { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
 .section-title { font-family: var(--heading-font); font-size: 15px; font-weight: 700; color: #000000; margin: 18px 0 8px; }
 @media (min-width: 700px) {
-  .topbar { flex-wrap: nowrap; padding: 10px 24px; }
+  .topbar { flex-wrap: nowrap; padding: 6px 24px; }
   .top-nav { order: 2; flex: 1 1 auto; border-top: none; margin-top: 0; padding: 0; overflow: visible; gap: 12px; }
   .top-nav a { font-size: 14px; }
-  .top-nav a svg { width: 32px; height: 32px; }
+  .top-nav a svg { width: 28px; height: 28px; }
   .top-actions { order: 3; }
 }
 
@@ -452,8 +450,8 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
    Desktop site on ಮಾಡಿದರೂ ಏನೂ ಬದಲಾಗುತ್ತಿರಲಿಲ್ಲ. */
 @media (min-width: 900px) {
   .view { max-width: 880px; padding: 20px 24px 32px; }
-  .topbar { padding: 10px 32px; }
-  .brand { font-size: 25px; }
+  .topbar { padding: 6px 32px; }
+  .brand { font-size: 22px; }
   .post-photo { max-height: 520px; }
 }
 
