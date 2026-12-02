@@ -366,11 +366,13 @@ async function route() {
     if (m) {
       setActiveNav(r.nav);
       setPageClass(r.page);
-      // Slide ಕೂಡಲೇ ಶುರು — data ಬರುವವರೆಗೆ ಕಾಯದೆ skeleton ಜೊತೆಗೆ slide ಆಗುತ್ತದೆ (FB feel).
-      // Swipe ನಿಂದ ಬಂದರೆ ದಿಕ್ಕಿಗೆ ತಕ್ಕಂತೆ: ಮುಂದಿನ tab ಬಲದಿಂದ, ಹಿಂದಿನ tab ಎಡದಿಂದ.
+      // Slide ಕೂಡಲೇ ಶುರು — data ಬರುವವರೆಗೆ ಕಾಯದೆ skeleton ಜೊತೆಗೆ slide ಆಗುತ್ತದೆ.
+      // Drag-commit ನಿಂದ ಬಂದರೆ slide ಬೇಡ (peek ಈಗಾಗಲೇ ಆ ಜಾಗದಲ್ಲಿದೆ).
       view.classList.remove("view-in", "view-in-prev");
       void view.offsetWidth;
-      view.classList.add(swipeDir === "prev" ? "view-in-prev" : "view-in");
+      if (skipSlideOnce) { skipSlideOnce = false; } else {
+        view.classList.add(swipeDir === "prev" ? "view-in-prev" : "view-in");
+      }
       swipeDir = null;
       try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -512,16 +514,52 @@ window.addEventListener("hashchange", route);
 // ಲಂಬ scroll ಗೆ ತೊಂದರೆಯಿಲ್ಲ: ಅಡ್ಡ ಚಲನೆ ಸ್ಪಷ್ಟವಾಗಿ ಹೆಚ್ಚಿದ್ದರೆ ಮಾತ್ರ swipe.
 // Input/textarea ಒಳಗೆ swipe ಮಾಡಿದರೆ ಬರೆಯುವುದಕ್ಕೆ ಬಿಡಲಾಗುತ್ತದೆ.
 const SWIPE_TABS = ["#/", "#/create", "#/friends", "#/inbox", "#/profile"];
-let swipeDir = null; // "next" | "prev" — route() slide ದಿಕ್ಕಿಗೆ
+let swipeDir = null; // "next" | "prev" — route() slide ದಿಕ್ಕಿಗೆ (tap ನಿಂದ ಬಂದಾಗ ಮಾತ್ರ)
 let swipeStart = null;
+let swipeDrag = null; // finger-drag ನಡೆಯುತ್ತಿರುವಾಗಿನ ಸ್ಥಿತಿ
+let dragGen = 0; // ಹಳೆಯ setTimeout ಗಳು ಹೊಸ drag ಅನ್ನು ಹಾಳುಮಾಡದಿರಲು
+let skipSlideOnce = false; // drag-commit ಆದಮೇಲೆ route() slide ಬೇಡ — peek ಈಗಾಗಲೇ ಜಾಗದಲ್ಲಿದೆ
 
 function swipeTabIndex() {
   return SWIPE_TABS.indexOf(location.hash || "#/");
 }
 
+// FB ತರಹ finger-drag swipe: page ಬೆರಳಿನ ಜೊತೆಗೇ ಚಲಿಸುತ್ತದೆ — ಎಡಕ್ಕೂ ಬಲಕ್ಕೂ ಒಂದೇ speed.
+// Drag ಮಾಡುವಾಗ ಮುಂದಿನ tab ನ skeleton (peek) ಹಿಂದಿನಿಂದ ಬರುತ್ತದೆ; ಬೆರಳು ಬಿಟ್ಟರೆ
+// ಸಾಕಷ್ಟು ದೂರ/ವೇಗ ಇದ್ದರೆ ಪೂರ್ತಿ ಹೋಗಿ tab ಬದಲಾಗುತ್ತದೆ, ಇಲ್ಲದಿದ್ದರೆ ಹಿಂದೆ snap ಆಗುತ್ತದೆ.
+const dragPeek = document.createElement("div");
+dragPeek.id = "dragPeek";
+dragPeek.setAttribute("aria-hidden", "true");
+document.body.appendChild(dragPeek);
+
+function peekHtml(tab) {
+  if (tab === "#/") return `
+    <div class="chips"><span class="skel skel-line" style="width:64px;height:30px;border-radius:999px;margin:0"></span><span class="skel skel-line" style="width:56px;height:30px;border-radius:999px;margin:0"></span><span class="skel skel-line" style="width:56px;height:30px;border-radius:999px;margin:0"></span></div>
+    ${skeletonHtml(3)}`;
+  if (tab === "#/create") return `
+    <div class="card"><div class="skel skel-line" style="width:50%"></div><div class="skel skel-block" style="height:120px"></div><div class="skel skel-line" style="width:35%"></div></div>
+    ${skeletonHtml(1)}`;
+  if (tab === "#/friends") return `
+    <div class="card"><div class="skel skel-line" style="width:90%"></div></div>
+    ${skeletonHtml(3)}`;
+  if (tab === "#/inbox") return skeletonHtml(4);
+  if (tab === "#/profile") return `
+    <div class="card center"><span class="skel skel-avatar" style="width:84px;height:84px;border-radius:50%;margin:0 auto"></span><div class="skel skel-line" style="width:40%;margin:12px auto"></div><div class="skel skel-line" style="width:60%;margin:0 auto"></div></div>
+    ${skeletonHtml(2)}`;
+  return skeletonHtml(3);
+}
+
 function initSwipeNav() {
+  const resetDrag = (gen) => {
+    if (gen !== undefined && gen !== dragGen) return;
+    dragPeek.style.display = "none";
+    view.style.transition = "";
+    view.style.transform = "";
+    swipeDrag = null;
+  };
+
   view.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) { swipeStart = null; return; }
+    if (e.touches.length !== 1) { swipeStart = null; swipeDrag = null; return; }
     if (swipeTabIndex() === -1) { swipeStart = null; return; }
     const t = e.target;
     if (t.closest("input, textarea, select, [contenteditable='true']")) { swipeStart = null; return; }
@@ -531,6 +569,8 @@ function initSwipeNav() {
       if (el.scrollWidth > el.clientWidth + 4) { swipeStart = null; return; }
       el = el.parentElement;
     }
+    dragGen++;
+    resetDrag();
     swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
   }, { passive: true });
 
@@ -538,26 +578,88 @@ function initSwipeNav() {
     if (!swipeStart) return;
     const dx = e.touches[0].clientX - swipeStart.x;
     const dy = e.touches[0].clientY - swipeStart.y;
-    // ಅಡ್ಡ swipe ಖಚಿತವಾದಾಗ ಮಾತ್ರ browser scroll ತಡೆ (ಲಂಬ scroll ಗೆ ತೊಂದರೆಯಿಲ್ಲ).
-    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) e.preventDefault();
+    if (!swipeDrag) {
+      // ಅಡ್ಡ drag ಖಚಿತವಾಗುವವರೆಗೆ ಏನೂ ಮಾಡಬೇಡಿ (ಲಂಬ scroll ಗೆ ತೊಂದರೆಯಿಲ್ಲ).
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      e.preventDefault();
+      const i = swipeTabIndex();
+      const dir = dx < 0 ? "next" : "prev"; // ಎಡಕ್ಕೆ = ಮುಂದಿನ tab
+      const target = dir === "next" ? i + 1 : i - 1;
+      const r = view.getBoundingClientRect();
+      if (target < 0 || target >= SWIPE_TABS.length) {
+        swipeDrag = { clamped: true, dir }; // ಕೊನೆಯ tab — rubber-band ಮಾತ್ರ
+        return;
+      }
+      swipeDrag = { clamped: false, dir, target: SWIPE_TABS[target], width: r.width };
+      dragPeek.innerHTML = peekHtml(SWIPE_TABS[target]);
+      dragPeek.style.display = "block";
+      dragPeek.style.top = r.top + "px";
+      dragPeek.style.left = r.left + "px";
+      dragPeek.style.width = r.width + "px";
+      dragPeek.style.height = r.height + "px";
+      dragPeek.style.transition = "none";
+      dragPeek.style.transform = `translateX(${dir === "next" ? r.width : -r.width}px)`;
+      view.style.transition = "none";
+      view.style.transform = `translateX(${dx}px)`;
+      return;
+    }
+    e.preventDefault();
+    if (swipeDrag.clamped) {
+      // Rubber-band: ಬೆರಳಿನ 1/4 ಮಾತ್ರ ಚಲಿಸಲಿ.
+      view.style.transition = "none";
+      view.style.transform = `translateX(${dx * 0.25}px)`;
+      return;
+    }
+    // ಬೆರಳಿನ ಜೊತೆಗೇ 1:1 — ಎಡಕ್ಕೂ ಬಲಕ್ಕೂ ಒಂದೇ speed.
+    view.style.transform = `translateX(${dx}px)`;
+    const off = swipeDrag.dir === "next" ? swipeDrag.width : -swipeDrag.width;
+    dragPeek.style.transform = `translateX(${off + dx}px)`;
   }, { passive: false });
 
-  view.addEventListener("touchend", (e) => {
+  const finishDrag = (e) => {
     if (!swipeStart) return;
     const dx = e.changedTouches[0].clientX - swipeStart.x;
-    const dy = e.changedTouches[0].clientY - swipeStart.y;
-    const dt = Date.now() - swipeStart.t;
+    const dt = Math.max(1, Date.now() - swipeStart.t);
     swipeStart = null;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 900) return;
-    const i = swipeTabIndex();
-    if (i === -1) return;
-    const next = dx < 0 ? i + 1 : i - 1; // ಎಡಕ್ಕೆ = ಮುಂದಿನ tab
-    if (next < 0 || next >= SWIPE_TABS.length) return;
-    swipeDir = dx < 0 ? "next" : "prev";
-    location.hash = SWIPE_TABS[next];
-  }, { passive: true });
+    if (!swipeDrag) return; // ಅಡ್ಡ drag ಶುರುವಾಗಲೇ ಇಲ್ಲ — tap/scroll
+    const drag = swipeDrag;
+    swipeDrag = null;
+    const velocity = Math.abs(dx) / dt; // px per ms
+    if (drag.clamped) {
+      view.style.transition = "transform .25s cubic-bezier(.22,.9,.3,1)";
+      view.style.transform = "";
+      const g = dragGen;
+      setTimeout(() => resetDrag(g), 260);
+      return;
+    }
+    const commit = Math.abs(dx) > drag.width * 0.28 || (Math.abs(dx) > 60 && velocity > 0.5);
+    const end = drag.dir === "next" ? -drag.width : drag.width;
+    if (commit) {
+      // ಪೂರ್ತಿ slide-out ಮಾಡಿ, ಆಮೇಲೆ tab ಬದಲಾಯಿಸಿ.
+      view.style.transition = "transform .18s ease-out";
+      view.style.transform = `translateX(${end}px)`;
+      dragPeek.style.transition = "transform .18s ease-out";
+      dragPeek.style.transform = "translateX(0)";
+      const g = dragGen;
+      setTimeout(() => {
+        if (g !== dragGen) return;
+        resetDrag();
+        skipSlideOnce = true;
+        location.hash = drag.target;
+      }, 190);
+    } else {
+      // ಹಿಂದೆ snap ಮಾಡಿ.
+      view.style.transition = "transform .25s cubic-bezier(.22,.9,.3,1)";
+      view.style.transform = "";
+      dragPeek.style.transition = "transform .25s cubic-bezier(.22,.9,.3,1)";
+      dragPeek.style.transform = `translateX(${drag.dir === "next" ? drag.width : -drag.width}px)`;
+      const g = dragGen;
+      setTimeout(() => resetDrag(g), 260);
+    }
+  };
 
-  view.addEventListener("touchcancel", () => { swipeStart = null; }, { passive: true });
+  view.addEventListener("touchend", finishDrag, { passive: true });
+  view.addEventListener("touchcancel", (e) => { if (swipeDrag) finishDrag(e); else swipeStart = null; }, { passive: true });
 }
 initSwipeNav();
 
