@@ -39,6 +39,7 @@ const state = {
   feedSearch: "",
   feedSort: "foryou", // "foryou" (algorithm) | "latest"
   searchQuery: "", // ಹುಡುಕು ಪುಟ / ಟ್ಯಾಗ್ click ನಿಂದ ಬಂದ query
+  lang: "kn", // ಭಾಷೆ: "kn" (ಕನ್ನಡ, default) | "en" (English)
   stories: [],
   likedPostIds: new Set(),
   suggestedFriends: [], // feed ನಲ್ಲಿ ತೋರಿಸುವ ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು
@@ -61,20 +62,20 @@ let chatUnsub = null;
 // Auth error code → ಕನ್ನಡ ಸಂದೇಶ.
 function authErrorText(e) {
   const map = {
-    "auth/invalid-credential": "ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.",
-    "auth/email-already-in-use": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.",
-    "auth/weak-password": "ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.",
-    "auth/invalid-email": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.",
-    "auth/user-not-found": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಖಾತೆ ಇಲ್ಲ.",
-    "auth/popup-closed-by-user": "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
-    "auth/popup-blocked": "Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-    "auth/unauthorized-domain": "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ ಈ site ನ domain add ಮಾಡಿ.",
-    "auth/network-request-failed": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.",
-    "auth/multi-factor-auth-required": "2-step ಕೋಡ್ ಬೇಕು — authenticator app ನಲ್ಲಿ ಬರುವ ಕೋಡ್ ಹಾಕಿ.",
-    "auth/invalid-verification-code": "ತಪ್ಪಾದ ಕೋಡ್ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-    "auth/requires-recent-login": "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.",
+    "auth/invalid-credential": t("ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್\u200cವರ್ಡ್ ತಪ್ಪಾಗಿದೆ."),
+    "auth/email-already-in-use": t("ಈ ಇಮೇಲ್\u200cನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ."),
+    "auth/weak-password": t("ಪಾಸ್\u200cವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು."),
+    "auth/invalid-email": t("ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ."),
+    "auth/user-not-found": t("ಈ ಇಮೇಲ್\u200cನಲ್ಲಿ ಖಾತೆ ಇಲ್ಲ."),
+    "auth/popup-closed-by-user": t("Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ."),
+    "auth/popup-blocked": t("Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."),
+    "auth/unauthorized-domain": t("ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ ಈ site ನ domain add ಮಾಡಿ."),
+    "auth/network-request-failed": t("ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ."),
+    "auth/multi-factor-auth-required": t("2-step ಕೋಡ್ ಬೇಕು — authenticator app ನಲ್ಲಿ ಬರುವ ಕೋಡ್ ಹಾಕಿ."),
+    "auth/invalid-verification-code": t("ತಪ್ಪಾದ ಕೋಡ್ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."),
+    "auth/requires-recent-login": t("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ."),
   };
-  return map[e.code] || "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+  return map[e.code] || t("ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
 }
 
 // ---------------- ಸಹಾಯಕಗಳು ----------------
@@ -112,18 +113,18 @@ function timeAgo(ts) {
   const d = ts.toDate ? ts.toDate() : new Date(ts);
   const diff = Date.now() - d.getTime();
   const min = Math.floor(diff / 60000);
-  if (min < 1) return "ಈಗಷ್ಟೇ";
-  if (min < 60) return `${min} ನಿಮಿಷಗಳ ಹಿಂದೆ`;
+  if (min < 1) return t("ಈಗಷ್ಟೇ");
+  if (min < 60) return `${min} ${t("ನಿಮಿಷಗಳ ಹಿಂದೆ")}`;
   const h = Math.floor(min / 60);
-  if (h < 24) return `${h} ಗಂಟೆಗಳ ಹಿಂದೆ`;
+  if (h < 24) return `${h} ${t("ಗಂಟೆಗಳ ಹಿಂದೆ")}`;
   const days = Math.floor(h / 24);
-  if (days < 7) return `${days} ದಿನಗಳ ಹಿಂದೆ`;
-  return d.toLocaleDateString("kn-IN", { day: "numeric", month: "long", year: "numeric" });
+  if (days < 7) return `${days} ${t("ದಿನಗಳ ಹಿಂದೆ")}`;
+  return d.toLocaleDateString(state.lang === "en" ? "en-IN" : "kn-IN", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function avatarHtml(user, size = 42) {
-  const name = esc(user?.displayName || user?.authorName || "ಕ");
-  const initial = name.replace(/&[^;]+;/g, "")[0] || "ಕ";
+  const name = esc(user?.displayName || user?.authorName || t("ಕ"));
+  const initial = name.replace(/&[^;]+;/g, "")[0] || t("ಕ");
   const photo = user?.photoURL || user?.authorPhoto;
   if (photo) return `<img class="avatar" style="width:${size}px;height:${size}px" src="${esc(photo)}" alt="">`;
   return `<span class="avatar-initial" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${esc(initial)}</span>`;
@@ -134,6 +135,384 @@ function avatarHtml(user, size = 42) {
 // ಬಳಕೆದಾರ ಹೆಸರು ಬದಲಾಯಿಸಿದರೆ badge ಹೋಗುತ್ತದೆ — ಹೊಸ ಹೆಸರನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಬೇಕು.
 const OFFICIAL_USERNAMES = ["kosha_offical", "kosha_official"];
 const KOSHA_CONTACT_EMAIL = "Koshaofficial2026@gmail.com";
+
+// ಭಾಷೆ (i18n) — ಕನ್ನಡ (kn, default) / English (en).
+// t() — ಬಳಕೆದಾರರಿಗೆ ಕಾಣುವ ಪ್ರತಿಯೊಂದು Kannada ಸ್ಟ್ರಿಂಗ್ ಅನ್ನು ಇದರಿಂದ ಸುತ್ತಬೇಕು;
+// English ಅನುವಾದ I18N_EN ನಲ್ಲಿ ಇರುತ್ತದೆ. ಅನುವಾದ ಇಲ್ಲದಿದ್ದರೆ Kannada ತೋರಿಸುತ್ತದೆ.
+const I18N_EN = {
+  "ಒಂದು ಅಧ್ಯಾಯ": "One Chapter",
+  "ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ": "A social network for Kannada literature",
+  "ಈಗಷ್ಟೇ": "just now",
+  "ನಿಮಿಷಗಳ ಹಿಂದೆ": "min ago",
+  "ಗಂಟೆಗಳ ಹಿಂದೆ": "hours ago",
+  "ದಿನಗಳ ಹಿಂದೆ": "days ago",
+  "ಹುಡುಕಿ": "Search",
+  "ಮುಖಪುಟ": "Home",
+  "ಬರೆಯಿರಿ": "Write",
+  "ಸ್ನೇಹಿತರು": "Friends",
+  "ಇನ್‌ಬಾಕ್ಸ್": "Inbox",
+  "ಪ್ರೊಫೈಲ್": "Profile",
+  "ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್\u200cವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.": "Wrong email or password.",
+  "ಈ ಇಮೇಲ್\u200cನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.": "An account already exists with this email. Log in.",
+  "ಪಾಸ್\u200cವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.": "Password must be at least 6 characters.",
+  "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.": "Enter a valid email address.",
+  "ಈ ಇಮೇಲ್\u200cನಲ್ಲಿ ಖಾತೆ ಇಲ್ಲ.": "No account with this email.",
+  "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.": "Google login was cancelled.",
+  "Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Popup was blocked — try again.",
+  "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ ಈ site ನ domain add ಮಾಡಿ.": "Google login is not allowed for this domain — add this site's domain in Firebase Authorized domains.",
+  "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.": "Check your internet connection.",
+  "2-step ಕೋಡ್ ಬೇಕು — authenticator app ನಲ್ಲಿ ಬರುವ ಕೋಡ್ ಹಾಕಿ.": "2-step code needed — enter the code from your authenticator app.",
+  "ತಪ್ಪಾದ ಕೋಡ್ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Wrong code — try again.",
+  "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.": "Log in again and try.",
+  "ಲಾಗಿನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not log in. Try again.",
+  "ಕವನ": "Poem",
+  "ಕಥೆ": "Story",
+  "ಲೇಖನ": "Article",
+  "ಫೋಟೋ": "Photo",
+  "ಕ": "K",
+  "ಯಾರೋ": "Someone",
+  "ಬರಹ": "Post",
+  "Firebase setup ಬಾಕಿ ಇದೆ — ಕೆಳಗಿನ ಹಂತಗಳನ್ನು ನೋಡಿ": "Firebase setup is pending — see the steps below",
+  "ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ": "Log in first",
+  "ಮೊದಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ": "Create your profile first",
+  "ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು": "Photo setup is pending — Cloudinary configuration needed",
+  "ಫೋಟೋ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಫೋಟೋ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ": "Photo upload failed — continuing without the photo",
+  "ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Something went wrong. Try again.",
+  "ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ": "Go to Home",
+  "ಲೋಡ್ ಆಗುತ್ತಿದೆ...": "Loading...",
+  "ಅಧಿಸೂಚನೆಗಳು": "Notifications",
+  "ಮೆನು": "Menu",
+  "ನನ್ನ ಪ್ರೊಫೈಲ್": "My Profile",
+  "ಸೆಟ್ಟಿಂಗ್ಸ್": "Settings",
+  "ವರದಿಗಳು": "Reports",
+  "ಲಾಗ್ಔಟ್": "Log out",
+  "ಲಾಗ್ಔಟ್ ಆಗಿದೆ": "Logged out",
+  "ಪ್ರೊಫೈಲ್ ರಚಿಸಿ": "Create Profile",
+  "ಲಾಗಿನ್": "Log in",
+  "ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ": "Write poems, stories, articles • Share photos • Make friends",
+  "ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?": "What's inside Kosha?",
+  "ನಿಮ್ಮ ಹೆಸರು, ಕಾವ್ಯನಾಮ, ಫೋಟೋ, ಬಯೋ": "Your name, pen name, photo, bio",
+  "ಕವನ, ಕಥೆ, ಲೇಖನ, ಫೋಟೋ ಪ್ರಕಟಿಸಿ": "Publish poems, stories, articles, photos",
+  "ಸ್ನೇಹಿತರಾಗಿ, ಅವರ ಬರಹಗಳನ್ನು ಓದಿ": "Make friends and read their writing",
+  "ಬರಹಗಳ ಮೇಲೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ": "React to posts",
+  "ಕಾಮೆಂಟ್": "Comment",
+  "ಕಥೆಗಳು": "Stories",
+  "24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ": "Post stories that last 24 hours",
+  "ಗೌಪ್ಯತೆ": "Privacy",
+  "ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್\u200cಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ": "You control your profile and comments",
+  "ಬರಹಗಳು": "Posts",
+  "Firebase setup ಬಾಕಿ ಇದೆ": "Firebase setup is pending",
+  "ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:": "This site needs Firebase configuration to go live. This is a one-time setup:",
+  "ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.": "Kosha setup is pending — this site will go live after the Firebase configuration is added. See README.md for details.",
+  "ಲಾಗಿನ್ ಮಾಡಿ": "Log in",
+  "Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ": "Continue with Google",
+  "ಅಥವಾ": "or",
+  "ಇಮೇಲ್": "Email",
+  "ನಿಮ್ಮ ಇಮೇಲ್": "Your email",
+  "ಪಾಸ್\u200cವರ್ಡ್": "Password",
+  "ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು": "At least 6 characters",
+  "ಪಾಸ್\u200cವರ್ಡ್ ಮರೆತಿರಾ?": "Forgot password?",
+  "ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ": "Need a new account? Create one",
+  "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಲಾಗಿನ್ ಮಾಡಿ": "Already have an account? Log in",
+  "ಖಾತೆ ರಚಿಸಿ": "Create account",
+  "2-step ಕೋಡ್": "2-step code",
+  "6 ಅಂಕಿಯ ಕೋಡ್": "6-digit code",
+  "ಖಚಿತಪಡಿಸಿ": "Verify",
+  "ಹಿಂತಿರುಗಿ": "Back",
+  "ಕೋಶದ ಬಗ್ಗೆ": "About Kosha",
+  "ಸಂಪರ್ಕಿಸಿ": "Contact us",
+  "ಕೋಶದ ಬಗ್ಗೆ ಏನಾದರೂ ಕೇಳಬೇಕೇ? ನಮ್ಮನ್ನು ಇಮೇಲ್ ಮಾಡಿ:": "Questions about Kosha? Email us:",
+  "ಕವನ • ಕಥೆ • ಲೇಖನ • ಸ್ನೇಹಿತರು": "Poems • Stories • Articles • Friends",
+  "ಪಾಸ್\u200cವರ್ಡ್ reset link ನಿಮ್ಮ ಇಮೇಲ್\u200cಗೆ ಕಳುಹಿಸಿದೆ.": "Password reset link sent to your email.",
+  "ಸ್ವಾಗತ!": "Welcome!",
+  "ಕೋಶಕ್ಕೆ ಸ್ವಾಗತ! ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ವಿವರಗಳನ್ನು ಹಾಕಿ.": "Welcome to Kosha! Enter your profile details.",
+  "ಹೆಸರು": "Name",
+  "ನಿಮ್ಮ ಹೆಸರು": "Your name",
+  "ಬಳಕೆದಾರ ಹೆಸರು (ಇಂಗ್ಲಿಷ್, ಅನನ್ಯ)": "Username (English, unique)",
+  "ಉದಾ: kavi_manjula": "e.g. kavi_manjula",
+  "ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ನಂತರ ಬದಲಾಯಿಸಬಹುದು.": "Lowercase letters, numbers and _ only. You can change it later.",
+  "ಕಾವ್ಯನಾಮ (ಐಚ್ಛಿಕ)": "Pen name (optional)",
+  "ಉದಾ: ಅವಿಜ್ಞಾನಿ": "e.g. ಅವಿಜ್ಞಾನಿ",
+  "ಪರಿಚಯ (ಐಚ್ಛಿಕ)": "Bio (optional)",
+  "ನಿಮ್ಮ ಬಗ್ಗೆ ಎರಡು ಸಾಲು...": "Two lines about you...",
+  "ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು.": "Username must be at least 3 characters.",
+  "ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.": "This name is reserved — choose another.",
+  "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.": "This username is already taken. Choose another.",
+  "ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಿದೆ. ಸ್ವಾಗತ!": "Profile created. Welcome!",
+  "ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not create the profile. Try again.",
+  "ಇನ್ನಷ್ಟು ಓದಿ": "Read more",
+  "ಇಷ್ಟ": "Like",
+  "ಹಂಚಿಕೊಳ್ಳಿ": "Share",
+  "ವರದಿ ಮಾಡಿ": "Report",
+  "ನಿಮಗಾಗಿ": "For you",
+  "ಇತ್ತೀಚಿನ": "Latest",
+  "ಬರಹಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load posts.",
+  "Firestore rules ಪ್ರಕಟಿಸಲಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.": "Check whether the Firestore rules are published.",
+  "ನಿಮ್ಮ ಕಥೆ": "Your story",
+  "ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.": "No posts yet.",
+  "ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ": "Write the first post",
+  "ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ": "Log in to write",
+  "ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು": "Suggested friends",
+  "ಸ್ನೇಹಿತರಾಗಿ": "Add friend",
+  "ಬರಹಗಳು (": "Posts (",
+  "ಬಳಕೆದಾರರು (": "Users (",
+  "ಬರಹ, ಟ್ಯಾಗ್ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರು...": "Post, tag or @username...",
+  "ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.": "Type to search — posts and users will appear here.",
+  "ಹುಡುಕುತ್ತಿದೆ...": "Searching...",
+  "ಏನೂ ಸಿಗಲಿಲ್ಲ — ಬೇರೆ ಪದ ಪ್ರಯತ್ನಿಸಿ.": "Nothing found — try another word.",
+  "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ": "Request sent",
+  "Like ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not like.",
+  "ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ": "Link copied",
+  "ಅಶ್ಲೀಲ / ಅನುಚಿತ ವಿಷಯ": "Sexual / inappropriate content",
+  "ಸ್ಪ್ಯಾಮ್": "Spam",
+  "ದ್ವೇಷ / ಕಿರುಕುಳ": "Hate / harassment",
+  "ತಪ್ಪು ಮಾಹಿತಿ": "False information",
+  "ಇತರೆ": "Other",
+  "ಬರಹವನ್ನು ವರದಿ ಮಾಡಿ": "Report this post",
+  "ಈ ಬರಹದಲ್ಲಿ ಏನು ತಪ್ಪಿದೆ? ನಿಮ್ಮ ವರದಿ ಕೋಶ ತಂಡಕ್ಕೆ (": "What's wrong with this post? Your report reaches the Kosha team at (",
+  ") ತಲುಪುತ್ತದೆ.": ").",
+  "ವಿವರ (ಐಚ್ಛಿಕ)": "Details (optional)",
+  "ಏನು ತಪ್ಪಿದೆ ಎಂದು ಒಂದು ಸಾಲಿನಲ್ಲಿ ಬರೆಯಿರಿ...": "Describe the problem in one line...",
+  "ರದ್ದು": "Cancel",
+  "ಈ ಬರಹವನ್ನು ನೀವು ಈಗಾಗಲೇ ವರದಿ ಮಾಡಿದ್ದೀರಿ.": "You have already reported this post.",
+  "ವರದಿ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not report. Try again.",
+  "ವರದಿ ಮಾಡಲಾಗಿದೆ — email app ನಲ್ಲಿ Send ಒತ್ತಿ": "Reported — press Send in your email app",
+  "ಈ ಪುಟ ಕೇವಲ ಕೋಶ official ಖಾತೆಗೆ ಮಾತ್ರ.": "This page is only for the Kosha official account.",
+  "ಯಾವುದೇ ಬಾಕಿ ವರದಿಗಳಿಲ್ಲ.": "No pending reports.",
+  "ಬರಹ ನೋಡಿ": "View post",
+  "ಪರಿಹರಿಸಲಾಗಿದೆ": "Resolved",
+  "ಬರಹ ಅಳಿಸಿ": "Delete post",
+  "ಪರಿಹರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ": "Marked as resolved",
+  "ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?": "Delete this post?",
+  "ಬರಹ ಅಳಿಸಲಾಗಿದೆ": "Post deleted",
+  "ಅಳಿಸಲಾಗಲಿಲ್ಲ.": "Could not delete.",
+  "ವರದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load reports.",
+  "ಹೊಸ ಕಥೆ": "New story",
+  "ಕಥೆ 24 ಗಂಟೆಗಳ ಕಾಲ ಮಾತ್ರ ಇರುತ್ತದೆ.": "A story lasts only 24 hours.",
+  "ಬರಹ (ಐಚ್ಛಿಕ)": "Text (optional)",
+  "ಒಂದು ಸಾಲು, ಒಂದು ಭಾವ...": "One line, one feeling...",
+  "ಫೋಟೋ (ಐಚ್ಛಿಕ)": "Photo (optional)",
+  "ಪ್ರಕಟಿಸಿ": "Publish",
+  "ಬರಹ ಅಥವಾ ಫೋಟೋ ಹಾಕಿ": "Add text or a photo",
+  "ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ": "Story published",
+  "ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ.": "Could not publish the story.",
+  "ಮುಚ್ಚಿ": "Close",
+  "← ಹಿಂದಿನದು": "← Previous",
+  "ಮುಂದಿನದು →": "Next →",
+  "ಹೊಸ ಬರಹ": "New post",
+  "ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.": "Share your poem, story or article. Everyone can see it as soon as you publish.",
+  "ಇಲ್ಲಿ ನಿಮ್ಮ ಬರಹವನ್ನು ಬರೆಯಿರಿ...": "Write your post here...",
+  "ಫೋಟೋ ಅಥವಾ ವಿಡಿಯೋ (ಐಚ್ಛಿಕ)": "Photo or video (optional)",
+  "ಫೋಟೋ 1200px ಗೆ ಚಿಕ್ಕದಾಗಿ, compress ಮಾಡಿ ಅಪ್\u200cಲೋಡ್ ಆಗುತ್ತದೆ. ವಿಡಿಯೋ ಗರಿಷ್ಠ 50MB.": "Photos are resized to 1200px and compressed before upload. Videos up to 50MB.",
+  "ಟ್ಯಾಗ್\u200cಗಳು (ಐಚ್ಛಿಕ)": "Tags (optional)",
+  "ಉದಾ: ಕವನ, ಪ್ರೀತಿ, ಮಳೆ": "e.g. poem, love, rain",
+  "comma (,) ನಿಂದ ಬೇರ್ಪಡಿಸಿ — ಗರಿಷ್ಠ 5 ಟ್ಯಾಗ್\u200cಗಳು.": "Separate with commas (,) — max 5 tags.",
+  "ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.": "Video is larger than 50MB — choose a smaller video.",
+  "ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ": "Video is larger than 50MB — choose a smaller video",
+  "ಮೀಡಿಯಾ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು": "Media setup is pending — Cloudinary configuration needed",
+  "ಮೀಡಿಯಾ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮೀಡಿಯಾ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ": "Media upload failed — continuing without media",
+  "ಬರಹ ಪ್ರಕಟಿಸಲಾಗಿದೆ!": "Post published!",
+  "ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not publish. Try again.",
+  "ಈ ಬರಹ ಸಿಗಲಿಲ್ಲ.": "This post was not found.",
+  "ಬರಹವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load the post.",
+  "ಅಳಿಸಿ": "Delete",
+  "ಕಾಮೆಂಟ್\u200cಗಳು (": "Comments (",
+  "ಇನ್ನೂ ಯಾವ ಕಾಮೆಂಟ್ ಇಲ್ಲ. ಮೊದಲ ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ!": "No comments yet. Be the first to comment!",
+  "ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ...": "Write a comment...",
+  "ಕಳುಹಿಸಿ": "Send",
+  "ಈ ಬರಹದ ಕಾಮೆಂಟ್\u200cಗಳು ಲೇಖಕರ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ.": "Comments on this post are only for the author's friends.",
+  "ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು": "Related posts",
+  "ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್\u200cಗಳು": "Related posters",
+  "ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಿದೆ": "Comment added",
+  "ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ.": "Could not add the comment.",
+  "ಎಲ್ಲವನ್ನೂ ಓದಿದೆ": "Mark all as read",
+  "ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ": "All notifications marked as read",
+  "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Try again.",
+  "ಇನ್ನೂ ಯಾವ ಅಧಿಸೂಚನೆಯೂ ಇಲ್ಲ.": "No notifications yet.",
+  "ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load notifications.",
+  "ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಸ್ನೇಹಿತರ ಪ್ರೊಫೈಲ್ ನಿಂದ ಮೆಸೇಜ್ ಮಾಡಿ.": "No messages yet — message someone from their profile.",
+  "ಇನ್\u200cಬಾಕ್ಸ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load the inbox.",
+  "ಈ ಚಾಟ್ ನಿಮಗೆ ಲಭ್ಯವಿಲ್ಲ.": "This chat is not available to you.",
+  "ಮೆಸೇಜ್ ಬರೆಯಿರಿ...": "Write a message...",
+  "ಮೆಸೇಜ್": "Message",
+  "‹ ಹಿಂದೆ": "‹ Back",
+  "ಮೆಸೇಜ್\u200cಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...": "Loading messages...",
+  "ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಮೊದಲ ಮೆಸೇಜ್ ಕಳುಹಿಸಿ.": "No messages yet — send the first message.",
+  "ಮೆಸೇಜ್\u200cಗಳು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load messages.",
+  "ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not send the message. Try again.",
+  "ಈ ಬಳಕೆದಾರರು ಸಿಗಲಿಲ್ಲ.": "This user was not found.",
+  "ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load the profile.",
+  "ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.": "This profile is visible only to friends. Details will appear after you become friends.",
+  "ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ": "Find friends",
+  "ಈ ಪ್ರೊಫೈಲ್ ಸಿಗಲಿಲ್ಲ.": "This profile was not found.",
+  "ಅನುಯಾಯಿಗಳು": "Followers",
+  "ಅನುಸರಿಸುವವರು": "Following",
+  "ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ": "Edit profile",
+  "ನನ್ನ ಸ್ನೇಹಿತರು": "My friends",
+  "✓ ಅನುಸರಿಸುತ್ತಿರುವೆ": "✓ Following",
+  "ಅನುಸರಿಸಿ": "Follow",
+  "ಅನುಸರಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ": "Stopped following",
+  "ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ": "You are now following",
+  "✓ ಸ್ನೇಹಿತರು": "✓ Friends",
+  "ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಿರಿ": "Remove friend",
+  "ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?": "Remove this friend?",
+  "ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ": "Friend removed",
+  "ತೆಗೆಯಲಾಗಲಿಲ್ಲ.": "Could not remove.",
+  "ಸ್ನೇಹಿತರ ವಿನಂತಿ ಸ್ವೀಕರಿಸಿ": "Accept friend request",
+  "ವಿನಂತಿ ರದ್ದು ಮಾಡಿ": "Cancel request",
+  "ವಿನಂತಿ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ": "Request cancelled",
+  "ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ": "Send friend request",
+  "ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ": "Friend request sent",
+  "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ.": "Could not send the request.",
+  "ಸ್ನೇಹಿತರಾದಿರಿ!": "You are now friends!",
+  "ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ.": "Could not accept.",
+  "ಪ್ರೊಫೈಲ್ ಸೆಟ್ಟಿಂಗ್\u200cಗಳು": "Profile settings",
+  "ಪ್ರೊಫೈಲ್ ಫೋಟೋ": "Profile photo",
+  "ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.": "If you choose a new photo, it will replace the old one.",
+  "ಕವರ್ ಫೋಟೋ": "Cover photo",
+  "ಕವರ್ ಫೋಟೋ ಇಲ್ಲ — ಅಗಲವಾದ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ": "No cover photo — choose a wide photo",
+  "ಪ್ರೊಫೈಲ್ ಹಿಂದೆ FB ತರಹ ಕಾಣಿಸುತ್ತದೆ. ಅಗಲವಾದ ಫೋಟೋ ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತದೆ (ಕನಿಷ್ಠ 1200px ಅಗಲ).": "It appears behind your profile like on FB. A wide photo looks best (at least 1200px wide).",
+  "ಬಳಕೆದಾರ ಹೆಸರು": "Username",
+  "ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ಬದಲಾಯಿಸಿದರೆ ಹಳೆಯ ಲಿಂಕ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.": "Lowercase letters, numbers and _ only. If you change it, the old link will stop working.",
+  "ಕಾವ್ಯನಾಮ": "Pen name",
+  "ಪರಿಚಯ": "Bio",
+  "ವೆಬ್\u200cಸೈಟ್ ಲಿಂಕ್ (ಐಚ್ಛಿಕ)": "Website link (optional)",
+  "https://ನಿಮ್ಮ-ವೆಬ್\u200cಸೈಟ್.com": "https://your-website.com",
+  "ಸೋಶಿಯಲ್ ಲಿಂಕ್\u200cಗಳು (ಐಚ್ಛಿಕ)": "Social links (optional)",
+  "Instagram — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್": "Instagram — @username or link",
+  "YouTube — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್": "YouTube — @username or link",
+  "X — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್": "X — @username or link",
+  "ಆಯ್ಕೆ ಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಕೋಶ ಕಾಣಿಸುತ್ತದೆ.": "Kosha will appear in the selected language.",
+  "ಪ್ರೊಫೈಲ್ ಗೋಚರತೆ": "Profile visibility",
+  "ಸಾರ್ವಜನಿಕ — ಎಲ್ಲರೂ ನೋಡಬಹುದು": "Public — everyone can see it",
+  "ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ": "Friends only",
+  "ಕಾಮೆಂಟ್\u200cಗಳು": "Comments",
+  "ಎಲ್ಲರೂ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು": "Everyone can comment",
+  "ಸ್ನೇಹಿತರು ಮಾತ್ರ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು": "Only friends can comment",
+  "ಉಳಿಸಿ": "Save",
+  "ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಿ": "Change password",
+  "ಹೊಸ ಪಾಸ್\u200cವರ್ಡ್": "New password",
+  "ಇತ್ತೀಚೆಗೆ ಲಾಗಿನ್ ಮಾಡಿಲ್ಲದಿದ್ದರೆ, ಮೊದಲು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಬೇಕಾಗಬಹುದು.": "If you have not logged in recently, you may need to log in again first.",
+  "ನೀವು Google ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡುತ್ತೀರಿ — ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾವಣೆ Google ಖಾತೆಯಲ್ಲಿ ಮಾಡಬೇಕು.": "You log in with Google — change your password in your Google account.",
+  "ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ": "Delete account permanently",
+  "ಈ ಕ್ರಮೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಎಲ್ಲಾ ಬರಹಗಳು, ಕಾಮೆಂಟ್\u200cಗಳು, like ಗಳು, ಕಥೆಗಳು, ಸ್ನೇಹಿತರ ಪಟ್ಟಿ, ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ಚಾಟ್\u200cಗಳು/ಮೆಸೇಜ್\u200cಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ — ಎದುರಿನವರಿಗೂ ನಿಮ್ಮ ಚಾಟ್ ಕಾಣುವುದಿಲ್ಲ.": "This cannot be undone. Your profile, all posts, comments, likes, stories, friends list, notifications and chats/messages will be permanently deleted — the other person will no longer see your chats either.",
+  "ಪಾಸ್\u200cವರ್ಡ್ (ಖಚಿತಪಡಿಸಲು)": "Password (to confirm)",
+  "ಖಚಿತ — ಖಾತೆ ಅಳಿಸಿ": "Confirm — delete account",
+  "ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ": "This photo format is not supported — choose a JPG or PNG photo",
+  "ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ": "Could not read the photo — try another photo",
+  "ಫೋಟೋ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ": "Photo upload failed — try again",
+  "ಕವರ್ ಫೋಟೋ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ": "Cover photo upload failed — try again",
+  "ಸೆಟ್ಟಿಂಗ್\u200cಗಳು ಉಳಿಸಲಾಗಿದೆ": "Settings saved",
+  "ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not save. Try again.",
+  "ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ": "Password changed",
+  "ಮೊದಲು ಲಾಗ್ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ": "Log out and log in again first, then try",
+  "ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ.": "Could not change the password.",
+  "2-step ಆನ್ ಆಗಿದೆ.": "2-step is on.",
+  "ಲಾಗಿನ್ ಮಾಡುವಾಗ authenticator app ನ 6 ಅಂಕಿಯ ಕೋಡ್ ಕೇಳಲಾಗುತ್ತದೆ. Authenticator app ಕಳೆದುಹೋದರೆ ಖಾತೆ lock ಆಗಬಹುದು — ಆಫ್ ಮಾಡುವ ಮುನ್ನ ಯೋಚಿಸಿ.": "At login you will be asked for the 6-digit code from your authenticator app. If you lose the authenticator app your account may get locked — think before turning it off.",
+  "2-step ಆಫ್ ಮಾಡಿ": "Turn off 2-step",
+  "2-step authentication ಆಫ್ ಮಾಡಬೇಕೇ?": "Turn off 2-step authentication?",
+  "2-step ಆಫ್ ಮಾಡಲಾಗಿದೆ": "2-step turned off",
+  "ಆಫ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not turn it off. Try again.",
+  "ಲಾಗಿನ್ ಗೆ ಎರಡನೇ ಹಂತ ಸೇರಿಸಿ — authenticator app (ಉದಾ: Google Authenticator) ನ 6 ಅಂಕಿಯ ಕೋಡ್. SMS ಬೇಡ, ಉಚಿತ.": "Add a second step to login — the 6-digit code from an authenticator app (e.g. Google Authenticator). No SMS, free.",
+  "2-step ಆನ್ ಮಾಡಿ": "Turn on 2-step",
+  "setup key ಹಾಕಿ": "“Enter setup key”",
+  "Key ನಕಲಿಸಿ": "Copy key",
+  "App ನಲ್ಲಿ ಬರುವ 6 ಅಂಕಿಯ ಕೋಡ್": "The 6-digit code from the app",
+  "ಖಚಿತಪಡಿಸಿ ಆನ್ ಮಾಡಿ": "Verify and turn on",
+  "Key ನಕಲಿಸಲಾಗಿದೆ": "Key copied",
+  "ನಕಲಿಸಲಾಗಲಿಲ್ಲ — key ಕೈಯಾರೆ ಬರೆಯಿರಿ": "Could not copy — write the key by hand",
+  "2-step ಆನ್ ಆಗಿದೆ!": "2-step is on!",
+  "2-step ಶುರು ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Could not start 2-step. Try again.",
+  "ಖಚಿತಪಡಿಸಲು ಅಳಿಸಿ ಎಂದು ಟೈಪ್ ಮಾಡಿ.": "To confirm, type “ಅಳಿಸಿ”.",
+  "ಖಚಿತಪಡಿಸಲು ಪಾಸ್\u200cವರ್ಡ್ ಹಾಕಿ.": "Enter your password to confirm.",
+  "ಖಾತೆಯನ್ನು ಖಚಿತಪಡಿಸಲಾಗುತ್ತಿದೆ...": "Verifying your account...",
+  "ನಿಮ್ಮ ಬರಹಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your posts...",
+  "ನಿಮ್ಮ ಕಾಮೆಂಟ್\u200cಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your comments...",
+  "ನಿಮ್ಮ like ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your likes...",
+  "ನಿಮ್ಮ ಕಥೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your stories...",
+  "ಸ್ನೇಹಿತರ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your friends list...",
+  "ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your friend requests...",
+  "ಅಧಿಸೂಚನೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting notifications...",
+  "ನಿಮ್ಮ ಚಾಟ್\u200cಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your chats...",
+  "ಪ್ರೊಫೈಲ್ ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your profile...",
+  "ಖಾತೆ ಅಳಿಸಲಾಗುತ್ತಿದೆ...": "Deleting your account...",
+  "ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ": "Account permanently deleted",
+  "ಪಾಸ್\u200cವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.": "Wrong password.",
+  "Popup ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.": "Popup did not open — try again.",
+  "ಅಳಿಸುವಾಗ ತಪ್ಪಾಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. (": "Something went wrong while deleting — try again. (",
+  "ಬಳಕೆದಾರರನ್ನು ಹುಡುಕಿ": "Search users",
+  "@ಬಳಕೆದಾರ ಹೆಸರು ಅಥವಾ ಹೆಸರು...": "@username or name...",
+  "ಬಳಕೆದಾರ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಿ.": "Search by the first letters of the username.",
+  "ಬಂದಿರುವ ವಿನಂತಿಗಳು": "Incoming requests",
+  "ನೋಡಿ": "View",
+  "ಯಾರೂ ಸಿಗಲಿಲ್ಲ.": "No one found.",
+  "ಹುಡುಕಲಾಗಲಿಲ್ಲ.": "Could not search.",
+  "ಸ್ವೀಕರಿಸಿ": "Accept",
+  "ತಿರಸ್ಕರಿಸಿ": "Reject",
+  "ಯಾವ ವಿನಂತಿಯೂ ಇಲ್ಲ.": "No requests.",
+  "ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ": "Request rejected",
+  "ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.": "Could not load.",
+  "ತೆಗೆಯಿರಿ": "Remove",
+  "ಇನ್ನೂ ಸ್ನೇಹಿತರಿಲ್ಲ. ಮೇಲಿನ ಹುಡುಕಾಟದಿಂದ ಸ್ನೇಹಿತರಾಗಿ!": "No friends yet. Add friends from the search above!",
+  "ನಿಮ್ಮ ಬರಹವನ್ನು ಇಷ್ಟಪಟ್ಟರು:": "liked your post:",
+  "ನಿಮ್ಮ ಬರಹಕ್ಕೆ ಕಾಮೆಂಟ್ ಮಾಡಿದರು:": "commented on your post:",
+  "ನಿಮಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದ್ದಾರೆ": "sent you a message",
+  "ನಿಮ್ಮನ್ನು ಅನುಸರಿಸುತ್ತಿದ್ದಾರೆ": "is now following you",
+  ") ನಿಮಗೆ ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿದ್ದಾರೆ": ") sent you a friend request",
+  "ನಿಮ್ಮ ಸ್ನೇಹಿತರ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದರು": "accepted your friend request",
+  "ಅವರ ಬರಹಗಳು": "'s posts",
+  "ಕಾವ್ಯನಾಮ:": "Pen name:",
+  "(console.firebase.google.com) ನಲ್ಲಿ": "(console.firebase.google.com) — create a",
+  "ಪ್ರಾಜೆಕ್ಟ್ ರಚಿಸಿ.": "project.",
+  "ರಚಿಸಿ;": "Create;",
+  "ಪ್ರಕಟಿಸಿ.": "Publish.",
+  "ನಲ್ಲಿ free ಖಾತೆ ರಚಿಸಿ, unsigned upload preset ಮಾಡಿ;": "Create a free account and make an unsigned upload preset;",
+  "ನಲ್ಲಿ ಮೌಲ್ಯಗಳನ್ನು ಹಾಕಿ.": "Put the values in it.",
+  "ವಿವರವಾದ ಹಂತಗಳು": "Detailed steps are in",
+  "ನಲ್ಲಿವೆ.": ".",
+  "Project settings → Web app ರಚಿಸಿ, config ನಕಲಿಸಿ.": "Create a Web app in Project settings and copy the config.",
+  "ಮೌಲ್ಯಗಳನ್ನು ಬದಲಿಸಿ.": "Replace the values.",
+  "ಖಚಿತಪಡಿಸಲು, ಕೆಳಗೆ": "To confirm, type",
+  "ಎಂದು ಟೈಪ್ ಮಾಡಿ:": "below:",
+  "ಕಾಮೆಂಟ್ ಮಾಡಲು": "To comment,",
+  "Authenticator app ತೆರೆಯಿರಿ → ಖಾತೆ ಸೇರಿಸಿ →": "Open your authenticator app → add an account →",
+  "ಆಯ್ಕೆ ಮಾಡಿ, ಕೆಳಗಿನ key ಹಾಕಿ:": "and enter the key below:",
+  "ಲೇಖಕ:": "Author:",
+  "ವಿವರ:": "Details:",
+  "Facebook — ಹೆಸರು ಅಥವಾ ಲಿಂಕ್": "Facebook — @username or link",
+  "ನಲ್ಲಿ": "in",
+  "ಮತ್ತು": "and",
+  "sign-in enable ಮಾಡಿ.": "enable sign-in.",
+  "ನಿಮ್ಮ ಪಾಸ್\u200cವರ್ಡ್": "Your password",
+  "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ": "Create your profile",
+  "like • ಕಾಮೆಂಟ್ • share": "Like • Comment • Share",
+  "Kosha ಭಾಷೆ / Language": "Kosha Language",
+  ") • ವರದಿ:": ") • Reported by:",
+};
+function t(s) {
+  if (state.lang === "en" && s) return I18N_EN[s] ?? s;
+  return s;
+}
+const NAV_LABELS = { feed: "ಮುಖಪುಟ", create: "ಬರೆಯಿರಿ", friends: "ಸ್ನೇಹಿತರು", inbox: "ಇನ್‌ಬಾಕ್ಸ್", profile: "ಪ್ರೊಫೈಲ್" };
+function applyNavLang() {
+  document.querySelectorAll("#topNav a[data-nav]").forEach((a) => {
+    const label = t(NAV_LABELS[a.dataset.nav] || "");
+    if (label) { a.setAttribute("aria-label", label); a.title = label; }
+  });
+  const searchBtn = document.querySelector(".search-btn");
+  if (searchBtn) { const l = t(t("ಹುಡುಕಿ")); searchBtn.setAttribute("aria-label", l); searchBtn.title = l; }
+}
+async function setLang(lang) {
+  state.lang = lang === "en" ? "en" : "kn";
+  try { localStorage.setItem("kosha-lang", state.lang); } catch (e) {}
+  if (state.user && state.profile) {
+    updateDoc(doc(db, "users", state.user.uid), { language: state.lang }).catch(() => {});
+  }
+  applyNavLang();
+  route();
+}
+// ಉಳಿಸಿದ ಭಾಷೆ ಇದ್ದರೆ ಅದನ್ನು ಬಳಸಿ.
+try { const _sl = localStorage.getItem("kosha-lang"); if (_sl === "en" || _sl === "kn") state.lang = _sl; } catch (e) {}
 const VERIFIED_USERNAMES = [];
 function badgeFor(username) {
   if (!username) return null;
@@ -165,7 +544,7 @@ function isUsernameReserved(username) {
 
 function needsSetup() {
   if (isFirebaseConfigured) return false;
-  toast("Firebase setup ಬಾಕಿ ಇದೆ — ಕೆಳಗಿನ ಹಂತಗಳನ್ನು ನೋಡಿ");
+  toast(t("Firebase setup ಬಾಕಿ ಇದೆ — ಕೆಳಗಿನ ಹಂತಗಳನ್ನು ನೋಡಿ"));
   location.hash = "#/";
   return true;
 }
@@ -173,12 +552,12 @@ function needsSetup() {
 function requireAuth() {
   if (!isFirebaseConfigured) return needsSetup();
   if (!state.user) {
-    toast("ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ");
+    toast(t("ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ"));
     location.hash = "#/login";
     return false;
   }
   if (!state.profile) {
-    toast("ಮೊದಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ");
+    toast(t("ಮೊದಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ"));
     location.hash = "#/setup-profile";
     return false;
   }
@@ -194,7 +573,7 @@ async function sendNotification(toUid, type, text, postId, chatId) {
     await addDoc(collection(db, "notifications"), {
       to: toUid,
       from: state.user.uid,
-      fromName: state.profile?.displayName || "ಯಾರೋ",
+      fromName: state.profile?.displayName || t("ಯಾರೋ"),
       type,
       text,
       postId: postId || null,
@@ -267,9 +646,9 @@ async function uploadImage(blob, folder) {
 function handleUploadError(err) {
   console.error(err);
   if (err && err.message === "cloudinary-not-configured") {
-    toast("ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು");
+    toast(t("ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"));
   } else {
-    toast("ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಫೋಟೋ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ");
+    toast(t("ಫೋಟೋ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಫೋಟೋ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ"));
   }
 }
 
@@ -421,6 +800,7 @@ async function route() {
     if (m) {
       setActiveNav(r.nav);
       setPageClass(r.page);
+      applyNavLang();
       // Slide ಕೂಡಲೇ ಶುರು — data ಬರುವವರೆಗೆ ಕಾಯದೆ skeleton ಜೊತೆಗೆ slide ಆಗುತ್ತದೆ.
       // Drag-commit ನಿಂದ ಬಂದರೆ slide ಬೇಡ (peek ಈಗಾಗಲೇ ಆ ಜಾಗದಲ್ಲಿದೆ).
       view.classList.remove("view-in", "view-in-prev");
@@ -429,7 +809,7 @@ async function route() {
         view.classList.add(swipeDir === "prev" ? "view-in-prev" : "view-in");
       }
       swipeDir = null;
-      try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
+      try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard(t("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")); }
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
@@ -438,10 +818,10 @@ async function route() {
 }
 
 function errorCard(msg) {
-  return `<div class="card center"><p>${esc(msg)}</p><a class="btn" href="#/">ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ</a></div>`;
+  return `<div class="card center"><p>${esc(msg)}</p><a class="btn" href="#/">${t("ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ")}</a></div>`;
 }
 
-function loadingHtml(text = "ಲೋಡ್ ಆಗುತ್ತಿದೆ...") {
+function loadingHtml(text = t("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")) {
   return `<div class="card center muted">${esc(text)}</div>`;
 }
 
@@ -471,21 +851,21 @@ function renderTopActions() {
   if (!isFirebaseConfigured) { el.innerHTML = ""; return; }
   if (state.user && state.profile) {
     el.innerHTML = `
-      <button class="bell-btn" id="inboxBtn" type="button" title="ಇನ್‌ಬಾಕ್ಸ್" aria-label="ಇನ್‌ಬಾಕ್ಸ್">
+      <button class="bell-btn" id="inboxBtn" type="button" title="${t("ಇನ್\u200cಬಾಕ್ಸ್")}" aria-label="${t("ಇನ್\u200cಬಾಕ್ಸ್")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span class="bell-badge" id="inboxBadge" hidden>0</span>
       </button>
-      <button class="bell-btn" id="bellBtn" type="button" title="ಅಧಿಸೂಚನೆಗಳು" aria-label="ಅಧಿಸೂಚನೆಗಳು">
+      <button class="bell-btn" id="bellBtn" type="button" title="${t("ಅಧಿಸೂಚನೆಗಳು")}" aria-label="${t("ಅಧಿಸೂಚನೆಗಳು")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
         <span class="bell-badge" id="bellBadge" hidden>0</span>
       </button>
       <div class="avatar-menu">
-        <button class="avatar-btn" id="avatarBtn" type="button" aria-label="ಮೆನು" title="ಮೆನು">${avatarHtml(state.profile, 36).replace('class="avatar"', 'class="top-avatar"').replace('class="avatar-initial"', 'class="top-avatar-initial"')}</button>
+        <button class="avatar-btn" id="avatarBtn" type="button" aria-label="${t("ಮೆನು")}" title="${t("ಮೆನು")}">${avatarHtml(state.profile, 36).replace('class="avatar"', 'class="top-avatar"').replace('class="avatar-initial"', 'class="top-avatar-initial"')}</button>
         <div class="avatar-dropdown" id="avatarDropdown" hidden>
-          <a href="#/profile">ನನ್ನ ಪ್ರೊಫೈಲ್</a>
-          <a href="#/settings">ಸೆಟ್ಟಿಂಗ್ಸ್</a>
-          ${isKoshaOfficialUser() ? `<a href="#/reports">ವರದಿಗಳು</a>` : ""}
-          <button type="button" id="logoutBtn">ಲಾಗ್ಔಟ್</button>
+          <a href="#/profile">${t("ನನ್ನ ಪ್ರೊಫೈಲ್")}</a>
+          <a href="#/settings">${t("ಸೆಟ್ಟಿಂಗ್ಸ್")}</a>
+          ${isKoshaOfficialUser() ? `<a href="#/reports">${t("ವರದಿಗಳು")}</a>` : ""}
+          <button type="button" id="logoutBtn">${t("ಲಾಗ್ಔಟ್")}</button>
         </div>
       </div>`;
     $("#bellBtn").onclick = () => { location.hash = "#/notifications"; };
@@ -499,13 +879,13 @@ function renderTopActions() {
     });
     $("#logoutBtn").onclick = async () => {
       await signOut(auth);
-      toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ");
+      toast(t("ಲಾಗ್ಔಟ್ ಆಗಿದೆ"));
       location.hash = "#/";
     };
   } else if (state.user) {
-    el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/setup-profile">ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</a>`;
+    el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/setup-profile">${t("ಪ್ರೊಫೈಲ್ ರಚಿಸಿ")}</a>`;
   } else {
-    el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/login">ಲಾಗಿನ್</a>`;
+    el.innerHTML = `<a class="btn btn-gold btn-sm" href="#/login">${t("ಲಾಗಿನ್")}</a>`;
   }
 }
 
@@ -545,6 +925,10 @@ if (isFirebaseConfigured) {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) {
           state.profile = { uid: user.uid, ...snap.data() };
+          if (state.profile.language === "en" || state.profile.language === "kn") {
+            state.lang = state.profile.language;
+            try { localStorage.setItem("kosha-lang", state.lang); } catch (e) {}
+          }
           await loadFriends();
           await loadFollowing();
         }
@@ -730,23 +1114,23 @@ function heroHtml() {
     <div class="hero">
       ${KOSHA_LOGO ? `<img class="hero-logo-img" src="${KOSHA_LOGO}" alt="ಕೋಶ">` : ""}
       <div class="logo-big">ಕೋಶ</div>
-      <p class="tagline">ಒಂದು ಅಧ್ಯಾಯ</p>
-      <p class="hero-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
-      <p class="muted">ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ</p>
+      <p class="tagline">${t("ಒಂದು ಅಧ್ಯಾಯ")}</p>
+      <p class="hero-subtitle">${t("ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ")}</p>
+      <p class="muted">${t("ಕವನ, ಕಥೆ, ಲೇಖನಗಳನ್ನು ಬರೆಯಿರಿ • ಫೋಟೋ ಹಂಚಿಕೊಳ್ಳಿ • ಸ್ನೇಹಿತರಾಗಿ")}</p>
     </div>`;
 }
 
 function featuresCardHtml() {
   return `
     <div class="card">
-      <h3>ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?</h3>
+      <h3>${t("ಕೋಶದಲ್ಲಿ ಏನೇನಿದೆ?")}</h3>
       <ul class="feature-list">
-        <li><b>ಪ್ರೊಫೈಲ್</b> — ನಿಮ್ಮ ಹೆಸರು, ಕಾವ್ಯನಾಮ, ಫೋಟೋ, ಬಯೋ</li>
-        <li><b>ಬರಹಗಳು</b> — ಕವನ, ಕಥೆ, ಲೇಖನ, ಫೋಟೋ ಪ್ರಕಟಿಸಿ</li>
-        <li><b>ಸ್ನೇಹಿತರು</b> — ಸ್ನೇಹಿತರಾಗಿ, ಅವರ ಬರಹಗಳನ್ನು ಓದಿ</li>
-        <li><b>like • ಕಾಮೆಂಟ್ • share</b> — ಬರಹಗಳ ಮೇಲೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ</li>
-        <li><b>ಕಥೆಗಳು</b> — 24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ</li>
-        <li><b>ಗೌಪ್ಯತೆ</b> — ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್‌ಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ</li>
+        <li><b>${t("ಪ್ರೊಫೈಲ್")}</b> — ${t("ನಿಮ್ಮ ಹೆಸರು, ಕಾವ್ಯನಾಮ, ಫೋಟೋ, ಬಯೋ")}</li>
+        <li><b>${t("ಬರಹಗಳು")}</b> — ${t("ಕವನ, ಕಥೆ, ಲೇಖನ, ಫೋಟೋ ಪ್ರಕಟಿಸಿ")}</li>
+        <li><b>${t("ಸ್ನೇಹಿತರು")}</b> — ${t("ಸ್ನೇಹಿತರಾಗಿ, ಅವರ ಬರಹಗಳನ್ನು ಓದಿ")}</li>
+        <li><b>${t("like • ಕಾಮೆಂಟ್ • share")}</b> — ${t("ಬರಹಗಳ ಮೇಲೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ")}</li>
+        <li><b>${t("ಕಥೆಗಳು")}</b> — ${t("24 ಗಂಟೆಗಳ ಕಥೆಗಳನ್ನು ಹಾಕಿ")}</li>
+        <li><b>${t("ಗೌಪ್ಯತೆ")}</b> — ${t("ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕಾಮೆಂಟ್\u200cಗಳ ಮೇಲೆ ನಿಮ್ಮ ನಿಯಂತ್ರಣ")}</li>
       </ul>
     </div>`;
 }
@@ -754,24 +1138,24 @@ function featuresCardHtml() {
 function setupCardHtml() {
   return `
     <div class="card">
-      <h3>Firebase setup ಬಾಕಿ ಇದೆ</h3>
-      <p>ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:</p>
+      <h3>${t("Firebase setup ಬಾಕಿ ಇದೆ")}</h3>
+      <p>${t("ಈ ತಾಣವನ್ನು live ಮಾಡಲು Firebase ಸಂರಚನೆ ಬೇಕು. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾದ ಕೆಲಸ:")}</p>
       <ol class="steps">
-        <li><b>Firebase Console</b> (console.firebase.google.com) ನಲ್ಲಿ <b>kosha</b> ಪ್ರಾಜೆಕ್ಟ್ ರಚಿಸಿ.</li>
-        <li><b>Authentication</b> ನಲ್ಲಿ <b>Google</b> ಮತ್ತು <b>Email/Password</b> sign-in enable ಮಾಡಿ.</li>
-        <li><b>Firestore Database</b> ರಚಿಸಿ; <code class="inline">firestore.rules</code> ಪ್ರಕಟಿಸಿ.</li>
-        <li><b>Cloudinary</b> ನಲ್ಲಿ free ಖಾತೆ ರಚಿಸಿ, unsigned upload preset ಮಾಡಿ; <code class="inline">cloudinary-config.js</code> ನಲ್ಲಿ ಮೌಲ್ಯಗಳನ್ನು ಹಾಕಿ.</li>
-        <li>Project settings → Web app ರಚಿಸಿ, config ನಕಲಿಸಿ.</li>
-        <li><code class="inline">firebase-config.js</code> ನಲ್ಲಿ <code class="inline">PASTE_YOUR_...</code> ಮೌಲ್ಯಗಳನ್ನು ಬದಲಿಸಿ.</li>
+        <li><b>Firebase Console</b> ${t("(console.firebase.google.com) ನಲ್ಲಿ")} <b>kosha</b> ${t("ಪ್ರಾಜೆಕ್ಟ್ ರಚಿಸಿ.")}</li>
+        <li><b>Authentication</b> ${t("ನಲ್ಲಿ")} <b>Google</b> ${t("ಮತ್ತು")} <b>Email/Password</b> ${t("sign-in enable ಮಾಡಿ.")}</li>
+        <li><b>Firestore Database</b> ${t("ರಚಿಸಿ;")} <code class="inline">firestore.rules</code> ${t("ಪ್ರಕಟಿಸಿ.")}</li>
+        <li><b>Cloudinary</b> ${t("ನಲ್ಲಿ free ಖಾತೆ ರಚಿಸಿ, unsigned upload preset ಮಾಡಿ;")} <code class="inline">cloudinary-config.js</code> ${t("ನಲ್ಲಿ ಮೌಲ್ಯಗಳನ್ನು ಹಾಕಿ.")}</li>
+        <li>${t("Project settings → Web app ರಚಿಸಿ, config ನಕಲಿಸಿ.")}</li>
+        <li><code class="inline">firebase-config.js</code> ${t("ನಲ್ಲಿ")} <code class="inline">PASTE_YOUR_...</code> ${t("ಮೌಲ್ಯಗಳನ್ನು ಬದಲಿಸಿ.")}</li>
       </ol>
-      <p class="muted">ವಿವರವಾದ ಹಂತಗಳು <code class="inline">README.md</code> ನಲ್ಲಿವೆ.</p>
+      <p class="muted">${t("ವಿವರವಾದ ಹಂತಗಳು")} <code class="inline">README.md</code>${t("ನಲ್ಲಿವೆ.")}</p>
     </div>`;
 }
 
 function renderLanding() {
   view.innerHTML = heroHtml() + featuresCardHtml() + setupCardHtml();
   $("#setupBanner").hidden = false;
-  $("#setupBanner").innerHTML = `ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.`;
+  $("#setupBanner").innerHTML = `${t("ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.")}`;
 }
 
 // ಮೊದಲ ಪರದೆ: ಲಾಗಿನ್ ಆಗಿಲ್ಲದಿದ್ದರೆ ಲಾಗಿನ್ ಪರದೆ, ಆಗಿದ್ದರೆ ನೇರ feed.
@@ -786,8 +1170,8 @@ function renderAbout() {
   view.innerHTML = heroHtml() + featuresCardHtml() + `
     <div class="card center">
       ${state.user
-        ? `<a class="btn" href="#/">ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ</a>`
-        : `<a class="btn" href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>`}
+        ? `<a class="btn" href="#/">${t("ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ")}</a>`
+        : `<a class="btn" href="#/login">${t("ಲಾಗಿನ್ ಮಾಡಿ")}</a>`}
     </div>
     ${!isFirebaseConfigured ? setupCardHtml() : ""}`;
   $("#setupBanner").hidden = true;
@@ -810,47 +1194,54 @@ function renderLogin() {
         <div class="login-anim a1">
           ${KOSHA_LOGO ? `<img class="login-logo-img" src="${KOSHA_LOGO}" alt="ಕೋಶ">` : ""}
         <div class="login-logo">ಕೋಶ</div>
-          <p class="login-tagline">ಒಂದು ಅಧ್ಯಾಯ</p>
-          <p class="login-subtitle">ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ</p>
+          <p class="login-tagline">${t("ಒಂದು ಅಧ್ಯಾಯ")}</p>
+          <p class="login-subtitle">${t("ಕನ್ನಡ ಸಾಹಿತ್ಯಕ್ಕಾಗಿ ಸಾಮಾಜಿಕ ಜಾಲತಾಣ")}</p>
         </div>
         <div class="login-anim a2" style="margin-top:20px">
           <button class="btn-google" id="googleBtn" type="button">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-            Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ
+            ${t("Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ")}
           </button>
         </div>
-        <div class="login-divider login-anim a3"><span>ಅಥವಾ</span></div>
+        <div class="login-divider login-anim a3"><span>${t("ಅಥವಾ")}</span></div>
         <form id="emailForm" class="login-anim a4">
-          <div class="field"><label for="email">ಇಮೇಲ್</label>
-            <input id="email" type="email" required autocomplete="email" placeholder="ನಿಮ್ಮ ಇಮೇಲ್"></div>
-          <div class="field"><label for="password">ಪಾಸ್‌ವರ್ಡ್</label>
-            <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
+          <div class="field"><label for="email">${t("ಇಮೇಲ್")}</label>
+            <input id="email" type="email" required autocomplete="email" placeholder="${t("ನಿಮ್ಮ ಇಮೇಲ್")}"></div>
+          <div class="field"><label for="password">${t("ಪಾಸ್\u200cವರ್ಡ್")}</label>
+            <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="${t("ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು")}"></div>
           <p class="error" id="authError" hidden></p>
-          <button class="btn btn-shimmer btn-block" type="submit" id="emailSubmit">ಲಾಗಿನ್</button>
-          <p class="center mt" id="forgotPwRow"><button type="button" class="read-more" id="forgotPw">ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?</button></p>
-          <p class="center mt"><button type="button" class="read-more" id="toggleMode">ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ</button></p>
+          <button class="btn btn-shimmer btn-block" type="submit" id="emailSubmit">${t("ಲಾಗಿನ್")}</button>
+          <p class="center mt" id="forgotPwRow"><button type="button" class="read-more" id="forgotPw">${t("ಪಾಸ್\u200cವರ್ಡ್ ಮರೆತಿರಾ?")}</button></p>
+          <p class="center mt"><button type="button" class="read-more" id="toggleMode">${t("ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ")}</button></p>
         </form>
         <form id="mfaForm" class="login-anim a4" hidden>
-          <div class="field"><label for="mfaCode">2-step ಕೋಡ್</label>
-            <input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 ಅಂಕಿಯ ಕೋಡ್" required></div>
+          <div class="field"><label for="mfaCode">${t("2-step ಕೋಡ್")}</label>
+            <input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${t("6 ಅಂಕಿಯ ಕೋಡ್")}" required></div>
           <p class="error" id="mfaError" hidden></p>
-          <button class="btn btn-shimmer btn-block" type="submit" id="mfaSubmit">ಖಚಿತಪಡಿಸಿ</button>
-          <p class="center mt"><button type="button" class="read-more" id="mfaCancel">ಹಿಂತಿರುಗಿ</button></p>
+          <button class="btn btn-shimmer btn-block" type="submit" id="mfaSubmit">${t("ಖಚಿತಪಡಿಸಿ")}</button>
+          <p class="center mt"><button type="button" class="read-more" id="mfaCancel">${t("ಹಿಂತಿರುಗಿ")}</button></p>
         </form>
-        <p class="login-about login-anim a5"><a href="#/about">ಕೋಶದ ಬಗ್ಗೆ</a></p>
+        <p class="login-about login-anim a5"><a href="#/about">${t("ಕೋಶದ ಬಗ್ಗೆ")}</a></p>
       </div>
       <div class="login-contact login-anim a5">
-        <b>ಸಂಪರ್ಕಿಸಿ</b>
-        <p>ಕೋಶದ ಬಗ್ಗೆ ಏನಾದರೂ ಕೇಳಬೇಕೇ? ನಮ್ಮನ್ನು ಇಮೇಲ್ ಮಾಡಿ:</p>
+        <b>${t("ಸಂಪರ್ಕಿಸಿ")}</b>
+        <p>${t("ಕೋಶದ ಬಗ್ಗೆ ಏನಾದರೂ ಕೇಳಬೇಕೇ? ನಮ್ಮನ್ನು ಇಮೇಲ್ ಮಾಡಿ:")}</p>
         <a href="mailto:${KOSHA_CONTACT_EMAIL}">${KOSHA_CONTACT_EMAIL}</a>
       </div>
-      <p class="login-foot login-anim a5">ಕವನ • ಕಥೆ • ಲೇಖನ • ಸ್ನೇಹಿತರು</p>
+      <div class="login-lang login-anim a5">
+        <button type="button" id="loginLangKn" class="${state.lang === "kn" ? "active" : ""}">ಕನ್ನಡ</button>
+        <span>•</span>
+        <button type="button" id="loginLangEn" class="${state.lang === "en" ? "active" : ""}">English</button>
+      </div>
+      <p class="login-foot login-anim a5">${t("ಕವನ • ಕಥೆ • ಲೇಖನ • ಸ್ನೇಹಿತರು")}</p>
     </div>`;
   let mode = "login";
+  $("#loginLangKn").onclick = () => setLang("kn");
+  $("#loginLangEn").onclick = () => setLang("en");
   $("#toggleMode").onclick = () => {
     mode = mode === "login" ? "signup" : "login";
-    $("#emailSubmit").textContent = mode === "login" ? "ಲಾಗಿನ್" : "ಖಾತೆ ರಚಿಸಿ";
-    $("#toggleMode").textContent = mode === "login" ? "ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ" : "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಲಾಗಿನ್ ಮಾಡಿ";
+    $("#emailSubmit").textContent = mode === "login" ? t("ಲಾಗಿನ್") : t("ಖಾತೆ ರಚಿಸಿ");
+    $("#toggleMode").textContent = mode === "login" ? t("ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ") : t("ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಲಾಗಿನ್ ಮಾಡಿ");
     $("#password").autocomplete = mode === "login" ? "current-password" : "new-password";
     $("#forgotPwRow").hidden = mode !== "login";
   };
@@ -860,7 +1251,7 @@ function renderLogin() {
     if (!email) { showAuthError({ code: "auth/invalid-email" }); return; }
     try {
       await sendPasswordResetEmail(auth, email);
-      toast("ಪಾಸ್‌ವರ್ಡ್ reset link ನಿಮ್ಮ ಇಮೇಲ್‌ಗೆ ಕಳುಹಿಸಿದೆ.");
+      toast(t("ಪಾಸ್\u200cವರ್ಡ್ reset link ನಿಮ್ಮ ಇಮೇಲ್\u200cಗೆ ಕಳುಹಿಸಿದೆ."));
     } catch (e) { showAuthError(e); }
   };
   $("#googleBtn").onclick = async () => {
@@ -896,7 +1287,7 @@ function renderLogin() {
     try {
       if (mode === "login") await signInWithEmailAndPassword(auth, email, password);
       else await createUserWithEmailAndPassword(auth, email, password);
-      toast("ಸ್ವಾಗತ!");
+      toast(t("ಸ್ವಾಗತ!"));
     } catch (err) {
       if (err.code === "auth/multi-factor-auth-required") {
         pendingMfaResolver = getMultiFactorResolver(err);
@@ -930,7 +1321,7 @@ function renderLogin() {
       const assertion = TotpMultiFactorGenerator.assertionForSignIn(pendingMfaResolver.hints[0].uid, code);
       await pendingMfaResolver.resolveSignIn(assertion);
       pendingMfaResolver = null;
-      toast("ಸ್ವಾಗತ!");
+      toast(t("ಸ್ವಾಗತ!"));
     } catch (err) {
       errEl.textContent = authErrorText(err);
       errEl.hidden = false;
@@ -959,23 +1350,41 @@ async function renderProfileSetup() {
   if (!isFirebaseConfigured) { renderLanding(); return; }
   if (!state.user) { location.hash = "#/login"; return; }
   if (state.profile) { location.hash = "#/"; return; }
+  // ಹೊಸ ಬಳಕೆದಾರ: ಮೊದಲು ಭಾಷೆ ಕೇಳಿ.
+  let savedLang = null;
+  try { savedLang = localStorage.getItem("kosha-lang"); } catch (e) {}
+  if (!savedLang) {
+    view.innerHTML = `
+      <div class="card center">
+        <h2>ಕೋಶಕ್ಕೆ ಸ್ವಾಗತ! / Welcome to Kosha!</h2>
+        <p class="muted">ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಬಳಸಬೇಕು? / Which language would you like to use?</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn" id="setupLangKn" type="button">ಕನ್ನಡ</button>
+          <button class="btn btn-outline" id="setupLangEn" type="button">English</button>
+        </div>
+        <p class="muted small" style="margin-top:12px">ನಂತರ Settings ನಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು. / You can change this later in Settings.</p>
+      </div>`;
+    $("#setupLangKn").onclick = () => setLang("kn");
+    $("#setupLangEn").onclick = () => setLang("en");
+    return;
+  }
   const name = state.user.displayName || "";
   view.innerHTML = `
     <div class="card">
-      <h2>ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</h2>
-      <p class="muted">ಕೋಶಕ್ಕೆ ಸ್ವಾಗತ! ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ವಿವರಗಳನ್ನು ಹಾಕಿ.</p>
+      <h2>${t("ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ")}</h2>
+      <p class="muted">${t("ಕೋಶಕ್ಕೆ ಸ್ವಾಗತ! ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ವಿವರಗಳನ್ನು ಹಾಕಿ.")}</p>
       <form id="setupForm">
-        <div class="field"><label for="displayName">ಹೆಸರು</label>
-          <input id="displayName" required maxlength="60" value="${esc(name)}" placeholder="ನಿಮ್ಮ ಹೆಸರು"></div>
-        <div class="field"><label for="username">ಬಳಕೆದಾರ ಹೆಸರು (ಇಂಗ್ಲಿಷ್, ಅನನ್ಯ)</label>
-          <input id="username" required maxlength="30" pattern="[a-z0-9_]+" placeholder="ಉದಾ: kavi_manjula">
-          <p class="hint">ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ನಂತರ ಬದಲಾಯಿಸಬಹುದು.</p>
+        <div class="field"><label for="displayName">${t("ಹೆಸರು")}</label>
+          <input id="displayName" required maxlength="60" value="${esc(name)}" placeholder="${t("ನಿಮ್ಮ ಹೆಸರು")}"></div>
+        <div class="field"><label for="username">${t("ಬಳಕೆದಾರ ಹೆಸರು (ಇಂಗ್ಲಿಷ್, ಅನನ್ಯ)")}</label>
+          <input id="username" required maxlength="30" pattern="[a-z0-9_]+" placeholder="${t("ಉದಾ: kavi_manjula")}">
+          <p class="hint">${t("ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ನಂತರ ಬದಲಾಯಿಸಬಹುದು.")}</p>
           <p class="error" id="usernameError" hidden></p></div>
-        <div class="field"><label for="penName">ಕಾವ್ಯನಾಮ (ಐಚ್ಛಿಕ)</label>
-          <input id="penName" maxlength="60" placeholder="ಉದಾ: ಅವಿಜ್ಞಾನಿ"></div>
-        <div class="field"><label for="bio">ಪರಿಚಯ (ಐಚ್ಛಿಕ)</label>
-          <textarea id="bio" maxlength="300" style="min-height:80px" placeholder="ನಿಮ್ಮ ಬಗ್ಗೆ ಎರಡು ಸಾಲು..."></textarea></div>
-        <button class="btn btn-block" type="submit" id="saveBtn">ಪ್ರೊಫೈಲ್ ರಚಿಸಿ</button>
+        <div class="field"><label for="penName">${t("ಕಾವ್ಯನಾಮ (ಐಚ್ಛಿಕ)")}</label>
+          <input id="penName" maxlength="60" placeholder="${t("ಉದಾ: ಅವಿಜ್ಞಾನಿ")}"></div>
+        <div class="field"><label for="bio">${t("ಪರಿಚಯ (ಐಚ್ಛಿಕ)")}</label>
+          <textarea id="bio" maxlength="300" style="min-height:80px" placeholder="${t("ನಿಮ್ಮ ಬಗ್ಗೆ ಎರಡು ಸಾಲು...")}"></textarea></div>
+        <button class="btn btn-block" type="submit" id="saveBtn">${t("ಪ್ರೊಫೈಲ್ ರಚಿಸಿ")}</button>
       </form>
     </div>`;
   $("#username").addEventListener("input", (e) => {
@@ -985,18 +1394,18 @@ async function renderProfileSetup() {
     e.preventDefault();
     const username = $("#username").value.trim().toLowerCase();
     const errEl = $("#usernameError");
-    if (username.length < 3) { errEl.textContent = "ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."; errEl.hidden = false; return; }
+    if (username.length < 3) { errEl.textContent = t("ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."); errEl.hidden = false; return; }
     const btn = $("#saveBtn");
     btn.disabled = true;
     try {
       if (isUsernameReserved(username)) {
-        errEl.textContent = "ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+        errEl.textContent = t("ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.");
         errEl.hidden = false;
         btn.disabled = false;
         return;
       }
       if (!(await isUsernameFree(username))) {
-        errEl.textContent = "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+        errEl.textContent = t("ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.");
         errEl.hidden = false;
         btn.disabled = false;
         return;
@@ -1006,6 +1415,7 @@ async function renderProfileSetup() {
         username,
         penName: $("#penName").value.trim(),
         bio: $("#bio").value.trim(),
+        language: state.lang,
         photoURL: state.user.photoURL || "",
         privacy: { profileVisibility: "public", allowComments: "everyone" },
         createdAt: serverTimestamp(),
@@ -1016,11 +1426,11 @@ async function renderProfileSetup() {
       await batch.commit();
       state.profile = { uid: state.user.uid, ...profile };
       renderTopActions();
-      toast("ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಿದೆ. ಸ್ವಾಗತ!");
+      toast(t("ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಿದೆ. ಸ್ವಾಗತ!"));
       location.hash = "#/";
     } catch (err) {
       console.error(err);
-      toast("ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      toast(t("ಪ್ರೊಫೈಲ್ ರಚಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
       btn.disabled = false;
     }
   };
@@ -1127,7 +1537,7 @@ function relatedRowHtml(p) {
   const head = p.title || (p.content || "").slice(0, 60);
   return `<a class="related-row" href="#/post/${esc(p.id)}">
     <span class="related-row-main"><b>${esc(head)}${p.title ? "" : "…"}</b><span class="uname">${esc(p.authorName || "")} • @${esc(p.authorUsername || "")}</span></span>
-    ${p.category ? `<span class="cat-badge">${esc(CATEGORIES[p.category] || p.category)}</span>` : ""}
+    ${p.category ? `<span class="cat-badge">${esc(t(CATEGORIES[p.category] || p.category || ""))}</span>` : ""}
   </a>`;
 }
 
@@ -1140,26 +1550,26 @@ function postCardHtml(p) {
       ${avatarHtml({ displayName: p.authorName, photoURL: p.authorPhoto })}
       <div class="who"><b>${esc(p.authorName)}</b>${badgeHtml(p.authorUsername, 15)}<br><span class="uname">@${esc(p.authorUsername || "")} • <span class="post-time">${timeAgo(p.createdAt)}</span></span></div>
     </div>
-    ${p.category ? `<span class="cat-badge">${esc(CATEGORIES[p.category] || p.category)}</span>` : ""}
+    ${p.category ? `<span class="cat-badge">${esc(t(CATEGORIES[p.category] || p.category || ""))}</span>` : ""}
     ${p.title ? `<h3 class="post-title">${esc(p.title)}</h3>` : ""}
     <div class="post-content ${p.category === "kavana" ? "poem" : ""}">${esc(preview)}</div>
-    ${(p.content || "").length > 320 ? `<button class="read-more" data-open="${esc(p.id)}">ಇನ್ನಷ್ಟು ಓದಿ</button>` : ""}
+    ${(p.content || "").length > 320 ? `<button class="read-more" data-open="${esc(p.id)}">${t("ಇನ್ನಷ್ಟು ಓದಿ")}</button>` : ""}
     ${mediaHtml(p)}
     ${tagChipsHtml(p.tags)}
     <div class="post-actions">
-      <button class="action-btn ${liked ? "liked" : ""}" data-like="${esc(p.id)}" aria-label="ಇಷ್ಟ">
+      <button class="action-btn ${liked ? "liked" : ""}" data-like="${esc(p.id)}" aria-label="${t("ಇಷ್ಟ")}">
         <svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
         ${p.likesCount || 0}
       </button>
-      <button class="action-btn" data-open="${esc(p.id)}" aria-label="ಕಾಮೆಂಟ್">
+      <button class="action-btn" data-open="${esc(p.id)}" aria-label="${t("ಕಾಮೆಂಟ್")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         ${p.commentsCount || 0}
       </button>
-      <button class="action-btn" data-share="${esc(p.id)}" aria-label="ಹಂಚಿಕೊಳ್ಳಿ">
+      <button class="action-btn" data-share="${esc(p.id)}" aria-label="${t("ಹಂಚಿಕೊಳ್ಳಿ")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
         ${p.sharesCount || 0}
       </button>
-      ${state.user && p.authorId !== state.user.uid ? `<button class="action-btn report-btn" data-report="${esc(p.id)}" aria-label="ವರದಿ ಮಾಡಿ">
+      ${state.user && p.authorId !== state.user.uid ? `<button class="action-btn report-btn" data-report="${esc(p.id)}" aria-label="${t("ವರದಿ ಮಾಡಿ")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
       </button>` : ""}
     </div>
@@ -1171,8 +1581,8 @@ async function renderFeed() {
   view.innerHTML = `
     <div class="stories-bar" id="storiesBar"></div>
     <div class="sort-toggle">
-      <button class="sort-btn ${state.feedSort === "foryou" ? "active" : ""}" data-sort="foryou">ನಿಮಗಾಗಿ</button>
-      <button class="sort-btn ${state.feedSort === "latest" ? "active" : ""}" data-sort="latest">ಇತ್ತೀಚಿನ</button>
+      <button class="sort-btn ${state.feedSort === "foryou" ? "active" : ""}" data-sort="foryou">${t("ನಿಮಗಾಗಿ")}</button>
+      <button class="sort-btn ${state.feedSort === "latest" ? "active" : ""}" data-sort="latest">${t("ಇತ್ತೀಚಿನ")}</button>
     </div>
     <div id="feedList">${skeletonHtml(3)}</div>`;
   document.querySelectorAll("[data-sort]").forEach((b) => {
@@ -1187,7 +1597,7 @@ async function renderFeed() {
   await Promise.all([loadStories().catch(() => {}), loadSuggestedFriends().catch(() => {}), loadFeedPosts().catch((e) => {
     console.error(e);
     feedError = true;
-    $("#feedList").innerHTML = `<div class="card center">ಬರಹಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.<br><span class="muted small">Firestore rules ಪ್ರಕಟಿಸಲಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.</span></div>`;
+    $("#feedList").innerHTML = `<div class="card center">${t("ಬರಹಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}<br><span class="muted small">${t("Firestore rules ಪ್ರಕಟಿಸಲಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.")}</span></div>`;
   })]);
   renderStoriesBar();
   if (!feedError) renderFeedList();
@@ -1202,11 +1612,11 @@ function renderStoriesBar() {
   bar.innerHTML = `
     <button class="story-item" id="addStoryBtn">
       <span class="story-ring own"><span class="story-initial">+</span></span>
-      <span class="story-name">ನಿಮ್ಮ ಕಥೆ</span>
+      <span class="story-name">${t("ನಿಮ್ಮ ಕಥೆ")}</span>
     </button>
     ${ordered.map((s, i) => `
       <button class="story-item" data-story="${i}">
-        <span class="story-ring">${s.authorPhoto ? `<img src="${esc(s.authorPhoto)}" alt="">` : `<span class="story-initial">${esc((s.authorName || "ಕ")[0])}</span>`}</span>
+        <span class="story-ring">${s.authorPhoto ? `<img src="${esc(s.authorPhoto)}" alt="">` : `<span class="story-initial">${esc((s.authorName || t("ಕ"))[0])}</span>`}</span>
         <span class="story-name">${esc(s.authorName)}</span>
       </button>`).join("")}`;
   $("#addStoryBtn").onclick = () => { if (requireAuth()) openStoryComposer(); };
@@ -1221,7 +1631,7 @@ function renderFeedList() {
   const posts = filteredPosts();
   const suggest = suggestedFriendsHtml();
   if (!posts.length) {
-    list.innerHTML = `<div class="card empty">ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.<br>${state.user ? '<a class="btn mt" href="#/create" style="display:inline-block;margin-top:10px">ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ</a>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ</a>'}</div>` + suggest;
+    list.innerHTML = `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}<br>${state.user ? '<a class="btn mt" href="#/create" style="display:inline-block;margin-top:10px">' + t("ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ") + '</a>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">' + t("ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ") + '</a>'}</div>` + suggest;
     return;
   }
   const cards = posts.map(postCardHtml);
@@ -1248,14 +1658,14 @@ function suggestedFriendsHtml() {
   if (!state.suggestedFriends.length) return "";
   return `
   <div class="card suggest-box">
-    <h3 class="section-title" style="margin-bottom:10px">ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು</h3>
+    <h3 class="section-title" style="margin-bottom:10px">${t("ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು")}</h3>
     <div class="suggest-row">
       ${state.suggestedFriends.map((u) => `
         <div class="suggest-card">
           ${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 64)}
           <b class="suggest-name">${esc(u.displayName || "")}</b>
           <span class="uname">@${esc(u.username || "")}</span>
-          <button class="btn btn-sm suggest-add" data-suggest-add="${esc(u.uid)}">ಸ್ನೇಹಿತರಾಗಿ</button>
+          <button class="btn btn-sm suggest-add" data-suggest-add="${esc(u.uid)}">${t("ಸ್ನೇಹಿತರಾಗಿ")}</button>
         </div>`).join("")}
     </div>
   </div>`;
@@ -1266,9 +1676,9 @@ async function renderSearch() {
   if (!isFirebaseConfigured) { renderLanding(); return; }
   view.innerHTML = `
     <div class="card">
-      <h2>ಹುಡುಕಿ</h2>
-      <input class="search-box" id="globalSearch" type="search" placeholder="ಬರಹ, ಟ್ಯಾಗ್ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರು..." value="${esc(state.searchQuery || "")}">
-      <div id="searchResults"><p class="muted">ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.</p></div>
+      <h2>${t("ಹುಡುಕಿ")}</h2>
+      <input class="search-box" id="globalSearch" type="search" placeholder="${t("ಬರಹ, ಟ್ಯಾಗ್ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರು...")}" value="${esc(state.searchQuery || "")}">
+      <div id="searchResults"><p class="muted">${t("ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.")}</p></div>
     </div>`;
   const input = $("#globalSearch");
   const results = $("#searchResults");
@@ -1277,10 +1687,10 @@ async function renderSearch() {
     const q = input.value.trim().toLowerCase();
     state.searchQuery = input.value.trim();
     if (q.length < 2) {
-      results.innerHTML = `<p class="muted">ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.</p>`;
+      results.innerHTML = `<p class="muted">${t("ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.")}</p>`;
       return;
     }
-    results.innerHTML = loadingHtml("ಹುಡುಕುತ್ತಿದೆ...");
+    results.innerHTML = loadingHtml(t("ಹುಡುಕುತ್ತಿದೆ..."));
     if (!state.feedPosts.length) await loadFeedPosts().catch(() => {});
     const posts = state.feedPosts.filter((p) =>
       (p.title || "").toLowerCase().includes(q) ||
@@ -1302,12 +1712,12 @@ async function renderSearch() {
       } catch (e) { users = []; }
     }
     if (!posts.length && !users.length) {
-      results.innerHTML = `<p class="muted center">ಏನೂ ಸಿಗಲಿಲ್ಲ — ಬೇರೆ ಪದ ಪ್ರಯತ್ನಿಸಿ.</p>`;
+      results.innerHTML = `<p class="muted center">${t("ಏನೂ ಸಿಗಲಿಲ್ಲ — ಬೇರೆ ಪದ ಪ್ರಯತ್ನಿಸಿ.")}</p>`;
       return;
     }
     results.innerHTML = `
-      ${posts.length ? `<h3 class="section-title">ಬರಹಗಳು (${posts.length})</h3>${posts.slice(0, 10).map(relatedRowHtml).join("")}` : ""}
-      ${users.length ? `<h3 class="section-title">ಬಳಕೆದಾರರು (${users.length})</h3>${users.map((u) => `
+      ${posts.length ? `<h3 class="section-title">${t("ಬರಹಗಳು (")}${posts.length})</h3>${posts.slice(0, 10).map(relatedRowHtml).join("")}` : ""}
+      ${users.length ? `<h3 class="section-title">${t("ಬಳಕೆದಾರರು (")}${users.length})</h3>${users.map((u) => `
         <a class="related-row" href="#/u/${esc(u.username || "")}">
           ${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 42)}
           <span class="related-row-main"><b>${esc(u.displayName || "")}</b><span class="uname">@${esc(u.username || "")}</span></span>
@@ -1343,7 +1753,7 @@ async function onFeedClick(e) {
     const u = state.suggestedFriends.find((x) => x.uid === uid);
     if (!u) return;
     suggestBtn.disabled = true;
-    suggestBtn.textContent = "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ";
+    suggestBtn.textContent = t("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ");
     state.sentRequests.add(uid);
     await sendFriendRequest(uid, u);
     return;
@@ -1426,7 +1836,7 @@ async function toggleLike(postId) {
       await setDoc(likeRef, { createdAt: serverTimestamp() });
       await updateDoc(postRef, { likesCount: increment(1) });
       // ಬರಹದ ಮಾಲೀಕರಿಗೆ ಅಧಿಸೂಚನೆ (ತನ್ನದೇ ಬರಹಕ್ಕೆ ಹೋಗುವುದಿಲ್ಲ).
-      if (p?.authorId) sendNotification(p.authorId, "like", `${state.profile.displayName} ನಿಮ್ಮ ಬರಹವನ್ನು ಇಷ್ಟಪಟ್ಟರು: ${p.title || "ಬರಹ"}`, postId);
+      if (p?.authorId) sendNotification(p.authorId, "like", `${state.profile.displayName} ${t("ನಿಮ್ಮ ಬರಹವನ್ನು ಇಷ್ಟಪಟ್ಟರು:")} ${p.title || t("ಬರಹ")}`, postId);
     }
   } catch (err) {
     console.error(err);
@@ -1435,7 +1845,7 @@ async function toggleLike(postId) {
     else state.likedPostIds.delete(postId);
     if (p) p.likesCount = Math.max(0, (p.likesCount || 0) + (wasLiked ? 1 : -1));
     updateLikeButtons(postId, false);
-    toast("Like ಮಾಡಲಾಗಲಿಲ್ಲ.");
+    toast(t("Like ಮಾಡಲಾಗಲಿಲ್ಲ."));
   }
 }
 
@@ -1448,7 +1858,7 @@ async function sharePost(postId) {
     if (navigator.share) { await navigator.share(data); }
     else {
       await navigator.clipboard.writeText(url);
-      toast("ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ");
+      toast(t("ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ"));
     }
     if (p) {
       try { await updateDoc(doc(db, "posts", postId), { sharesCount: increment(1) }); p.sharesCount = (p.sharesCount || 0) + 1; } catch (e) { /* ಎಣಿಕೆ ಐಚ್ಛಿಕ */ }
@@ -1471,19 +1881,19 @@ function openReportModal(postId) {
   root.innerHTML = `
     <div class="modal-backdrop" id="reportBackdrop">
       <div class="modal-box">
-        <h3>ಬರಹವನ್ನು ವರದಿ ಮಾಡಿ</h3>
-        <p class="muted small">ಈ ಬರಹದಲ್ಲಿ ಏನು ತಪ್ಪಿದೆ? ನಿಮ್ಮ ವರದಿ ಕೋಶ ತಂಡಕ್ಕೆ (${KOSHA_CONTACT_EMAIL}) ತಲುಪುತ್ತದೆ.</p>
+        <h3>${t("ಬರಹವನ್ನು ವರದಿ ಮಾಡಿ")}</h3>
+        <p class="muted small">${t("ಈ ಬರಹದಲ್ಲಿ ಏನು ತಪ್ಪಿದೆ? ನಿಮ್ಮ ವರದಿ ಕೋಶ ತಂಡಕ್ಕೆ (")}${KOSHA_CONTACT_EMAIL}${t(") ತಲುಪುತ್ತದೆ.")}</p>
         <form id="reportForm">
           <div class="field">
             ${REPORT_REASONS.map((r, i) => `
-              <label class="radio-row"><input type="radio" name="reportReason" value="${esc(r)}" ${i === 0 ? "checked" : ""}> ${esc(r)}</label>`).join("")}
+              <label class="radio-row"><input type="radio" name="reportReason" value="${esc(r)}" ${i === 0 ? "checked" : ""}> ${esc(t(r))}</label>`).join("")}
           </div>
-          <div class="field"><label for="reportDetail">ವಿವರ (ಐಚ್ಛಿಕ)</label>
-            <textarea id="reportDetail" maxlength="300" style="min-height:70px" placeholder="ಏನು ತಪ್ಪಿದೆ ಎಂದು ಒಂದು ಸಾಲಿನಲ್ಲಿ ಬರೆಯಿರಿ..."></textarea></div>
+          <div class="field"><label for="reportDetail">${t("ವಿವರ (ಐಚ್ಛಿಕ)")}</label>
+            <textarea id="reportDetail" maxlength="300" style="min-height:70px" placeholder="${t("ಏನು ತಪ್ಪಿದೆ ಎಂದು ಒಂದು ಸಾಲಿನಲ್ಲಿ ಬರೆಯಿರಿ...")}"></textarea></div>
           <p class="error" id="reportError" hidden></p>
           <div class="row">
-            <button class="btn btn-block" type="submit" id="reportSubmit">ವರದಿ ಮಾಡಿ</button>
-            <button class="btn btn-ghost btn-block" type="button" id="reportCancel">ರದ್ದು</button>
+            <button class="btn btn-block" type="submit" id="reportSubmit">${t("ವರದಿ ಮಾಡಿ")}</button>
+            <button class="btn btn-ghost btn-block" type="button" id="reportCancel">${t("ರದ್ದು")}</button>
           </div>
         </form>
       </div>
@@ -1502,8 +1912,8 @@ function openReportModal(postId) {
       console.error(err);
       const errEl = $("#reportError");
       errEl.textContent = err && err.message === "already-reported"
-        ? "ಈ ಬರಹವನ್ನು ನೀವು ಈಗಾಗಲೇ ವರದಿ ಮಾಡಿದ್ದೀರಿ."
-        : "ವರದಿ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+        ? t("ಈ ಬರಹವನ್ನು ನೀವು ಈಗಾಗಲೇ ವರದಿ ಮಾಡಿದ್ದೀರಿ.")
+        : t("ವರದಿ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
       errEl.hidden = false;
       btn.disabled = false;
     }
@@ -1537,7 +1947,7 @@ async function submitReport(postId) {
   const subject = `ಕೋಶ ವರದಿ: ${reason}`;
   const body = `ಬರಹ: ${postUrl}\nಲೇಖಕ: ${post ? `${post.authorName || ""} (@${post.authorUsername || ""})` : ""}\nಕಾರಣ: ${reason}${detail ? `\nವಿವರ: ${detail}` : ""}\nವರದಿ ಮಾಡಿದವರು: ${state.profile.displayName || ""} (@${state.profile.username || ""})`;
   window.location.href = `mailto:${KOSHA_CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  toast("ವರದಿ ಮಾಡಲಾಗಿದೆ — email app ನಲ್ಲಿ Send ಒತ್ತಿ");
+  toast(t("ವರದಿ ಮಾಡಲಾಗಿದೆ — email app ನಲ್ಲಿ Send ಒತ್ತಿ"));
 }
 
 function isKoshaOfficialUser() {
@@ -1549,12 +1959,12 @@ function isKoshaOfficialUser() {
 async function renderReports() {
   if (!requireAuth()) return;
   if (!isKoshaOfficialUser()) {
-    view.innerHTML = `<div class="card center"><p>ಈ ಪುಟ ಕೇವಲ ಕೋಶ official ಖಾತೆಗೆ ಮಾತ್ರ.</p><a class="btn btn-sm" href="#/">ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ</a></div>`;
+    view.innerHTML = `<div class="card center"><p>${t("ಈ ಪುಟ ಕೇವಲ ಕೋಶ official ಖಾತೆಗೆ ಮಾತ್ರ.")}</p><a class="btn btn-sm" href="#/">${t("ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ")}</a></div>`;
     return;
   }
   view.innerHTML = `
     <div class="card">
-      <h2>ವರದಿಗಳು</h2>
+      <h2>${t("ವರದಿಗಳು")}</h2>
       <div id="reportsList">${skeletonHtml(3)}</div>
     </div>`;
   try {
@@ -1562,39 +1972,39 @@ async function renderReports() {
     const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     const box = $("#reportsList");
-    if (!list.length) { box.innerHTML = `<p class="muted">ಯಾವುದೇ ಬಾಕಿ ವರದಿಗಳಿಲ್ಲ.</p>`; return; }
+    if (!list.length) { box.innerHTML = `<p class="muted">${t("ಯಾವುದೇ ಬಾಕಿ ವರದಿಗಳಿಲ್ಲ.")}</p>`; return; }
     box.innerHTML = list.map((r) => `
       <div class="card report-row">
-        <div><b>${esc(r.reason || "")}</b> — <a href="#/post/${esc(r.postId)}">ಬರಹ ನೋಡಿ</a></div>
+        <div><b>${esc(t(r.reason || ""))}</b> — <a href="#/post/${esc(r.postId)}">${t("ಬರಹ ನೋಡಿ")}</a></div>
         <p class="muted small">${esc(r.postSnippet || "")}</p>
-        <p class="small">ಲೇಖಕ: ${esc(r.postAuthorName || "")} (@${esc(r.postAuthorUsername || "")}) • ವರದಿ: ${esc(r.reporterName || "")} (@${esc(r.reporterUsername || "")}) • ${timeAgo(r.createdAt)}</p>
-        ${r.detail ? `<p class="small">ವಿವರ: ${esc(r.detail)}</p>` : ""}
+        <p class="small">${t("ಲೇಖಕ:")} ${esc(r.postAuthorName || "")} (@${esc(r.postAuthorUsername || "")}${t(") • ವರದಿ:")} ${esc(r.reporterName || "")} (@${esc(r.reporterUsername || "")}) • ${timeAgo(r.createdAt)}</p>
+        ${r.detail ? `<p class="small">${t("ವಿವರ:")} ${esc(r.detail)}</p>` : ""}
         <div class="row">
-          <button class="btn btn-sm btn-outline" data-resolve="${esc(r.id)}">ಪರಿಹರಿಸಲಾಗಿದೆ</button>
-          <button class="btn btn-sm btn-ghost" data-delpost="${esc(r.postId)}" data-report="${esc(r.id)}" style="color:var(--copper)">ಬರಹ ಅಳಿಸಿ</button>
+          <button class="btn btn-sm btn-outline" data-resolve="${esc(r.id)}">${t("ಪರಿಹರಿಸಲಾಗಿದೆ")}</button>
+          <button class="btn btn-sm btn-ghost" data-delpost="${esc(r.postId)}" data-report="${esc(r.id)}" style="color:var(--copper)">${t("ಬರಹ ಅಳಿಸಿ")}</button>
         </div>
       </div>`).join("");
     box.querySelectorAll("[data-resolve]").forEach((b) => {
       b.onclick = async () => {
         await updateDoc(doc(db, "reports", b.dataset.resolve), { status: "resolved" }).catch(() => {});
-        toast("ಪರಿಹರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ");
+        toast(t("ಪರಿಹರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ"));
         route();
       };
     });
     box.querySelectorAll("[data-delpost]").forEach((b) => {
       b.onclick = async () => {
-        if (!confirm("ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?")) return;
+        if (!confirm(t("ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?"))) return;
         try {
           await deleteDoc(doc(db, "posts", b.dataset.delpost));
           await updateDoc(doc(db, "reports", b.dataset.report), { status: "resolved" }).catch(() => {});
-          toast("ಬರಹ ಅಳಿಸಲಾಗಿದೆ");
+          toast(t("ಬರಹ ಅಳಿಸಲಾಗಿದೆ"));
           route();
-        } catch (e) { toast("ಅಳಿಸಲಾಗಲಿಲ್ಲ."); }
+        } catch (e) { toast(t("ಅಳಿಸಲಾಗಲಿಲ್ಲ.")); }
       };
     });
   } catch (e) {
     console.error(e);
-    $("#reportsList").innerHTML = `<p class="muted">ವರದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
+    $("#reportsList").innerHTML = `<p class="muted">${t("ವರದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`;
   }
 }
 
@@ -1606,16 +2016,16 @@ function openStoryComposer() {
   root.innerHTML = `
     <div class="modal-backdrop" id="storyBackdrop">
       <div class="modal-box">
-        <h3>ಹೊಸ ಕಥೆ</h3>
-        <p class="muted small">ಕಥೆ 24 ಗಂಟೆಗಳ ಕಾಲ ಮಾತ್ರ ಇರುತ್ತದೆ.</p>
+        <h3>${t("ಹೊಸ ಕಥೆ")}</h3>
+        <p class="muted small">${t("ಕಥೆ 24 ಗಂಟೆಗಳ ಕಾಲ ಮಾತ್ರ ಇರುತ್ತದೆ.")}</p>
         <form id="storyForm">
-          <div class="field"><label for="storyText">ಬರಹ (ಐಚ್ಛಿಕ)</label>
-            <textarea id="storyText" maxlength="500" style="min-height:90px" placeholder="ಒಂದು ಸಾಲು, ಒಂದು ಭಾವ..."></textarea></div>
-          <div class="field"><label for="storyPhoto">ಫೋಟೋ (ಐಚ್ಛಿಕ)</label>
+          <div class="field"><label for="storyText">${t("ಬರಹ (ಐಚ್ಛಿಕ)")}</label>
+            <textarea id="storyText" maxlength="500" style="min-height:90px" placeholder="${t("ಒಂದು ಸಾಲು, ಒಂದು ಭಾವ...")}"></textarea></div>
+          <div class="field"><label for="storyPhoto">${t("ಫೋಟೋ (ಐಚ್ಛಿಕ)")}</label>
             <input id="storyPhoto" type="file" accept="image/*"></div>
           <div class="row">
-            <button class="btn" type="submit" id="storySubmit">ಪ್ರಕಟಿಸಿ</button>
-            <button class="btn btn-ghost" type="button" id="storyCancel">ರದ್ದು</button>
+            <button class="btn" type="submit" id="storySubmit">${t("ಪ್ರಕಟಿಸಿ")}</button>
+            <button class="btn btn-ghost" type="button" id="storyCancel">${t("ರದ್ದು")}</button>
           </div>
         </form>
       </div>
@@ -1626,7 +2036,7 @@ function openStoryComposer() {
     e.preventDefault();
     const text = $("#storyText").value.trim();
     const file = $("#storyPhoto").files[0];
-    if (!text && !file) { toast("ಬರಹ ಅಥವಾ ಫೋಟೋ ಹಾಕಿ"); return; }
+    if (!text && !file) { toast(t("ಬರಹ ಅಥವಾ ಫೋಟೋ ಹಾಕಿ")); return; }
     const btn = $("#storySubmit");
     btn.disabled = true;
     try {
@@ -1648,10 +2058,10 @@ function openStoryComposer() {
         expiresAt: Timestamp.fromDate(new Date(now + 24 * 60 * 60 * 1000)),
       });
       root.innerHTML = "";
-      toast("ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ");
+      toast(t("ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ"));
       await loadStories();
       renderStoriesBar();
-    } catch (err) { console.error(err); toast("ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ."); btn.disabled = false; }
+    } catch (err) { console.error(err); toast(t("ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ.")); btn.disabled = false; }
   };
 }
 
@@ -1675,14 +2085,14 @@ function openStoryViewer(startIndex) {
             ${avatarHtml({ displayName: s.authorName, photoURL: s.authorPhoto }, 36)}
             <div><b>${esc(s.authorName)}</b><br><span class="small" style="opacity:.8">${timeAgo(s.createdAt)}</span></div>
           </div>
-          <button class="story-close" id="storyClose" aria-label="ಮುಚ್ಚಿ">✕</button>
+          <button class="story-close" id="storyClose" aria-label="${t("ಮುಚ್ಚಿ")}">✕</button>
           <div class="story-body">
             ${s.photoURL ? `<img src="${esc(s.photoURL)}" alt="">` : ""}
             ${s.text ? `<div class="story-text">${esc(s.text)}</div>` : ""}
           </div>
           <div class="story-foot">
-            <button id="storyPrev">← ಹಿಂದಿನದು</button>
-            <button id="storyNext">ಮುಂದಿನದು →</button>
+            <button id="storyPrev">${t("← ಹಿಂದಿನದು")}</button>
+            <button id="storyNext">${t("ಮುಂದಿನದು →")}</button>
           </div>
         </div>
       </div>`;
@@ -1702,21 +2112,21 @@ function renderCreate() {
   if (!requireAuth()) return;
   view.innerHTML = `
     <div class="card">
-      <h2>ಹೊಸ ಬರಹ</h2>
-      <p class="muted">ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.</p>
+      <h2>${t("ಹೊಸ ಬರಹ")}</h2>
+      <p class="muted">${t("ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.")}</p>
       <form id="postForm">
-        <div class="field"><label for="postContent">ಬರಹ</label>
-          <textarea id="postContent" required maxlength="20000" placeholder="ಇಲ್ಲಿ ನಿಮ್ಮ ಬರಹವನ್ನು ಬರೆಯಿರಿ..."></textarea></div>
-        <div class="field"><label for="postMedia">ಫೋಟೋ ಅಥವಾ ವಿಡಿಯೋ (ಐಚ್ಛಿಕ)</label>
+        <div class="field"><label for="postContent">${t("ಬರಹ")}</label>
+          <textarea id="postContent" required maxlength="20000" placeholder="${t("ಇಲ್ಲಿ ನಿಮ್ಮ ಬರಹವನ್ನು ಬರೆಯಿರಿ...")}"></textarea></div>
+        <div class="field"><label for="postMedia">${t("ಫೋಟೋ ಅಥವಾ ವಿಡಿಯೋ (ಐಚ್ಛಿಕ)")}</label>
           <input id="postMedia" type="file" accept="image/*,video/*">
-          <p class="hint">ಫೋಟೋ 1200px ಗೆ ಚಿಕ್ಕದಾಗಿ, compress ಮಾಡಿ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆ. ವಿಡಿಯೋ ಗರಿಷ್ಠ 50MB.</p>
+          <p class="hint">${t("ಫೋಟೋ 1200px ಗೆ ಚಿಕ್ಕದಾಗಿ, compress ಮಾಡಿ ಅಪ್\u200cಲೋಡ್ ಆಗುತ್ತದೆ. ವಿಡಿಯೋ ಗರಿಷ್ಠ 50MB.")}</p>
           <img id="photoPreview" class="post-photo" hidden alt="">
           <video id="videoPreview" class="post-media" controls hidden playsinline></video>
           <p class="error" id="mediaError" hidden></p></div>
-        <div class="field"><label for="postTags">ಟ್ಯಾಗ್‌ಗಳು (ಐಚ್ಛಿಕ)</label>
-          <input id="postTags" maxlength="120" placeholder="ಉದಾ: ಕವನ, ಪ್ರೀತಿ, ಮಳೆ">
-          <p class="hint">comma (,) ನಿಂದ ಬೇರ್ಪಡಿಸಿ — ಗರಿಷ್ಠ 5 ಟ್ಯಾಗ್‌ಗಳು.</p></div>
-        <button class="btn btn-block" type="submit" id="publishBtn">ಪ್ರಕಟಿಸಿ</button>
+        <div class="field"><label for="postTags">${t("ಟ್ಯಾಗ್\u200cಗಳು (ಐಚ್ಛಿಕ)")}</label>
+          <input id="postTags" maxlength="120" placeholder="${t("ಉದಾ: ಕವನ, ಪ್ರೀತಿ, ಮಳೆ")}">
+          <p class="hint">${t("comma (,) ನಿಂದ ಬೇರ್ಪಡಿಸಿ — ಗರಿಷ್ಠ 5 ಟ್ಯಾಗ್\u200cಗಳು.")}</p></div>
+        <button class="btn btn-block" type="submit" id="publishBtn">${t("ಪ್ರಕಟಿಸಿ")}</button>
       </form>
     </div>`;
   $("#postMedia").addEventListener("change", (e) => {
@@ -1733,7 +2143,7 @@ function renderCreate() {
     const url = URL.createObjectURL(f);
     if ((f.type || "").startsWith("video/")) {
       if ((f.size || 0) > 50 * 1024 * 1024) {
-        errEl.textContent = "ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.";
+        errEl.textContent = t("ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.");
         errEl.hidden = false;
         e.target.value = "";
         return;
@@ -1764,10 +2174,10 @@ function renderCreate() {
         } catch (err) {
           console.error(err);
           toast(err && err.message === "video-too-big"
-            ? "ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ"
+            ? t("ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ")
             : err && err.message === "cloudinary-not-configured"
-              ? "ಮೀಡಿಯಾ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"
-              : "ಮೀಡಿಯಾ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮೀಡಿಯಾ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ");
+              ? t("ಮೀಡಿಯಾ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು")
+              : t("ಮೀಡಿಯಾ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮೀಡಿಯಾ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ"));
         }
       }
       const tags = $("#postTags").value.split(",")
@@ -1790,11 +2200,11 @@ function renderCreate() {
         sharesCount: 0,
         createdAt: serverTimestamp(),
       });
-      toast("ಬರಹ ಪ್ರಕಟಿಸಲಾಗಿದೆ!");
+      toast(t("ಬರಹ ಪ್ರಕಟಿಸಲಾಗಿದೆ!"));
       location.hash = `#/post/${refDoc.id}`;
     } catch (err) {
       console.error(err);
-      toast("ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      toast(t("ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
       btn.disabled = false;
     }
   };
@@ -1809,9 +2219,9 @@ async function renderPost(postId) {
   let post;
   try {
     const snap = await getDoc(doc(db, "posts", postId));
-    if (!snap.exists()) { view.innerHTML = errorCard("ಈ ಬರಹ ಸಿಗಲಿಲ್ಲ."); return; }
+    if (!snap.exists()) { view.innerHTML = errorCard(t("ಈ ಬರಹ ಸಿಗಲಿಲ್ಲ.")); return; }
     post = { id: snap.id, ...snap.data() };
-  } catch (e) { view.innerHTML = errorCard("ಬರಹವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ."); return; }
+  } catch (e) { view.innerHTML = errorCard(t("ಬರಹವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")); return; }
 
   // ಲೇಖಕರ ಗೌಪ್ಯತೆ ಸೆಟ್ಟಿಂಗ್ (ಕಾಮೆಂಟ್ ನಿರ್ಬಂಧಕ್ಕಾಗಿ)
   let authorProfile = null;
@@ -1845,7 +2255,7 @@ async function renderPost(postId) {
         <div class="who"><b><a href="#/u/${esc(post.authorUsername || "")}" style="color:inherit">${esc(post.authorName)}</a></b>${badgeHtml(post.authorUsername, 15)}<br>
         <span class="uname">@${esc(post.authorUsername || "")} • <span class="post-time">${timeAgo(post.createdAt)}</span></span></div>
       </div>
-      ${post.category ? `<span class="cat-badge">${esc(CATEGORIES[post.category] || post.category)}</span>` : ""}
+      ${post.category ? `<span class="cat-badge">${esc(t(CATEGORIES[post.category] || post.category || ""))}</span>` : ""}
       ${post.title ? `<h2 class="post-title" style="font-size:22px">${esc(post.title)}</h2>` : ""}
       <div class="post-content ${post.category === "kavana" ? "poem" : ""}">${esc(post.content)}</div>
       ${mediaHtml(post)}
@@ -1859,14 +2269,14 @@ async function renderPost(postId) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
           <span id="shareCount">${post.sharesCount || 0}</span>
         </button>
-        ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--copper)">ಅಳಿಸಿ</button>` : ""}
-        ${state.user && state.user.uid !== post.authorId ? `<button class="action-btn report-btn" id="reportPostBtn" aria-label="ವರದಿ ಮಾಡಿ">
+        ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--copper)">${t("ಅಳಿಸಿ")}</button>` : ""}
+        ${state.user && state.user.uid !== post.authorId ? `<button class="action-btn report-btn" id="reportPostBtn" aria-label="${t("ವರದಿ ಮಾಡಿ")}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
         </button>` : ""}
       </div>
     </div>
     <div class="card">
-      <h3>ಕಾಮೆಂಟ್‌ಗಳು (${comments.length})</h3>
+      <h3>${t("ಕಾಮೆಂಟ್\u200cಗಳು (")}${comments.length})</h3>
       <div id="commentsList">
         ${comments.length ? comments.map((c) => `
           <div class="comment">
@@ -1875,18 +2285,18 @@ async function renderPost(postId) {
               <div class="c-head"><b>${esc(c.authorName)}</b>${badgeHtml(c.authorUsername, 14)} • <span class="post-time">${timeAgo(c.createdAt)}</span></div>
               <div class="c-text">${esc(c.text)}</div>
             </div>
-          </div>`).join("") : `<p class="muted">ಇನ್ನೂ ಯಾವ ಕಾಮೆಂಟ್ ಇಲ್ಲ. ಮೊದಲ ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ!</p>`}
+          </div>`).join("") : `<p class="muted">${t("ಇನ್ನೂ ಯಾವ ಕಾಮೆಂಟ್ ಇಲ್ಲ. ಮೊದಲ ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ!")}</p>`}
       </div>
       ${canComment
         ? `<form class="comment-form" id="commentForm">
-             <input id="commentText" required maxlength="1000" placeholder="ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ..." ${state.user ? "" : "disabled"}>
-             <button class="btn btn-sm" type="submit">ಕಳುಹಿಸಿ</button>
+             <input id="commentText" required maxlength="1000" placeholder="${t("ಕಾಮೆಂಟ್ ಬರೆಯಿರಿ...")}" ${state.user ? "" : "disabled"}>
+             <button class="btn btn-sm" type="submit">${t("ಕಳುಹಿಸಿ")}</button>
            </form>`
-        : `<p class="privacy-notice">ಈ ಬರಹದ ಕಾಮೆಂಟ್‌ಗಳು ಲೇಖಕರ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ.</p>`}
-      ${!state.user && canComment ? `<p class="muted small center">ಕಾಮೆಂಟ್ ಮಾಡಲು <a href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>.</p>` : ""}
+        : `<p class="privacy-notice">${t("ಈ ಬರಹದ ಕಾಮೆಂಟ್\u200cಗಳು ಲೇಖಕರ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ.")}</p>`}
+      ${!state.user && canComment ? `<p class="muted small center">${t("ಕಾಮೆಂಟ್ ಮಾಡಲು")} <a href="#/login">${t("ಲಾಗಿನ್ ಮಾಡಿ")}</a>.</p>` : ""}
     </div>
-    ${rel.articles.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು</h3>${rel.articles.map(relatedRowHtml).join("")}</div>` : ""}
-    ${rel.posters.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್‌ಗಳು</h3><div class="related-posters">${rel.posters.map((p) => `<a class="related-poster" href="#/post/${esc(p.id)}">${p.videoURL ? `<video class="related-poster-vid" src="${esc(p.videoURL)}" muted preload="metadata" playsinline></video>` : p.photoURL ? `<img src="${esc(p.photoURL)}" alt="" loading="lazy">` : `<span class="related-poster-ph"></span>`}<span>${esc(p.title || (p.content || "").slice(0, 40))}</span></a>`).join("")}</div></div>` : ""}`;
+    ${rel.articles.length ? `<div class="card"><h3 class="section-title">${t("ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು")}</h3>${rel.articles.map(relatedRowHtml).join("")}</div>` : ""}
+    ${rel.posters.length ? `<div class="card"><h3 class="section-title">${t("ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್\u200cಗಳು")}</h3><div class="related-posters">${rel.posters.map((p) => `<a class="related-poster" href="#/post/${esc(p.id)}">${p.videoURL ? `<video class="related-poster-vid" src="${esc(p.videoURL)}" muted preload="metadata" playsinline></video>` : p.photoURL ? `<img src="${esc(p.photoURL)}" alt="" loading="lazy">` : `<span class="related-poster-ph"></span>`}<span>${esc(p.title || (p.content || "").slice(0, 40))}</span></a>`).join("")}</div></div>` : ""}`;
 
   armPhotoFade(view);
   // ಟ್ಯಾಗ್ ಒತ್ತಿದರೆ ಹುಡುಕು ಪುಟಕ್ಕೆ (ಆ ಟ್ಯಾಗ್ ನೊಂದಿಗೆ).
@@ -1908,12 +2318,12 @@ async function renderPost(postId) {
   const delBtn = $("#deletePostBtn");
   if (delBtn) {
     delBtn.onclick = async () => {
-      if (!confirm("ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?")) return;
+      if (!confirm(t("ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?"))) return;
       try {
         await deleteDoc(doc(db, "posts", postId));
-        toast("ಬರಹ ಅಳಿಸಲಾಗಿದೆ");
+        toast(t("ಬರಹ ಅಳಿಸಲಾಗಿದೆ"));
         location.hash = "#/";
-      } catch (e) { toast("ಅಳಿಸಲಾಗಲಿಲ್ಲ."); }
+      } catch (e) { toast(t("ಅಳಿಸಲಾಗಲಿಲ್ಲ.")); }
     };
   }
   const cForm = $("#commentForm");
@@ -1932,10 +2342,10 @@ async function renderPost(postId) {
           createdAt: serverTimestamp(),
         });
         await updateDoc(doc(db, "posts", postId), { commentsCount: increment(1) });
-        sendNotification(post.authorId, "comment", `${state.profile.displayName} ನಿಮ್ಮ ಬರಹಕ್ಕೆ ಕಾಮೆಂಟ್ ಮಾಡಿದರು: ${text.slice(0, 80)}`, postId);
-        toast("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಿದೆ");
+        sendNotification(post.authorId, "comment", `${state.profile.displayName} ${t("ನಿಮ್ಮ ಬರಹಕ್ಕೆ ಕಾಮೆಂಟ್ ಮಾಡಿದರು:")} ${text.slice(0, 80)}`, postId);
+        toast(t("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಿದೆ"));
         route();
-      } catch (err) { console.error(err); toast("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ."); }
+      } catch (err) { console.error(err); toast(t("ಕಾಮೆಂಟ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ.")); }
     };
   }
 }
@@ -1948,8 +2358,8 @@ async function renderNotifications() {
   view.innerHTML = `
     <div class="card">
       <div class="row space-between">
-        <h2>ಅಧಿಸೂಚನೆಗಳು</h2>
-        <button class="btn btn-sm" id="markAllReadBtn" type="button">ಎಲ್ಲವನ್ನೂ ಓದಿದೆ</button>
+        <h2>${t("ಅಧಿಸೂಚನೆಗಳು")}</h2>
+        <button class="btn btn-sm" id="markAllReadBtn" type="button">${t("ಎಲ್ಲವನ್ನೂ ಓದಿದೆ")}</button>
       </div>
       <div id="notifList">${skeletonHtml(3)}</div>
     </div>`;
@@ -1962,9 +2372,9 @@ async function renderNotifications() {
         unread.slice(i, i + 450).forEach((d) => batch.update(d.ref, { read: true }));
         await batch.commit();
       }
-      toast("ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ");
+      toast(t("ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ"));
       route();
-    } catch (e) { toast("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
+    } catch (e) { toast(t("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")); }
   };
   try {
     const snap = await getDocs(query(collection(db, "notifications"), where("to", "==", state.user.uid)));
@@ -1976,7 +2386,7 @@ async function renderNotifications() {
         return tb - ta;
       });
     const box = $("#notifList");
-    if (!list.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಅಧಿಸೂಚನೆಯೂ ಇಲ್ಲ.</p>`; return; }
+    if (!list.length) { box.innerHTML = `<p class="muted">${t("ಇನ್ನೂ ಯಾವ ಅಧಿಸೂಚನೆಯೂ ಇಲ್ಲ.")}</p>`; return; }
     box.innerHTML = list.map((n) => `
       <div class="notif ${n.read ? "" : "unread"}" data-notif="${esc(n.id)}" data-post="${esc(n.postId || "")}" data-chat="${esc(n.chatId || "")}" data-type="${esc(n.type || "")}">
         <span class="notif-dot" aria-hidden="true"></span>
@@ -1996,7 +2406,7 @@ async function renderNotifications() {
     });
   } catch (e) {
     console.error(e);
-    $("#notifList").innerHTML = `<p class="muted">ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
+    $("#notifList").innerHTML = `<p class="muted">${t("ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`;
   }
 }
 
@@ -2007,7 +2417,7 @@ async function renderInbox() {
   if (!requireAuth()) return;
   view.innerHTML = `
     <div class="card">
-      <h2>ಇನ್‌ಬಾಕ್ಸ್</h2>
+      <h2>${t("ಇನ್\u200cಬಾಕ್ಸ್")}</h2>
       <div id="inboxList">${skeletonHtml(3)}</div>
     </div>`;
   try {
@@ -2020,10 +2430,10 @@ async function renderInbox() {
         return tb - ta;
       });
     const box = $("#inboxList");
-    if (!list.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಸ್ನೇಹಿತರ ಪ್ರೊಫೈಲ್ ನಿಂದ ಮೆಸೇಜ್ ಮಾಡಿ.</p>`; return; }
+    if (!list.length) { box.innerHTML = `<p class="muted">${t("ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಸ್ನೇಹಿತರ ಪ್ರೊಫೈಲ್ ನಿಂದ ಮೆಸೇಜ್ ಮಾಡಿ.")}</p>`; return; }
     box.innerHTML = list.map((c) => {
       const otherUid = (c.participants || []).find((u) => u !== state.user.uid) || "";
-      const name = c.participantNames?.[otherUid] || "ಯಾರೋ";
+      const name = c.participantNames?.[otherUid] || t("ಯಾರೋ");
       const photo = c.participantPhotos?.[otherUid] || "";
       const unread = c.unread?.[state.user.uid] || 0;
       return `
@@ -2044,7 +2454,7 @@ async function renderInbox() {
     });
   } catch (e) {
     console.error(e);
-    $("#inboxList").innerHTML = `<p class="muted">ಇನ್‌ಬಾಕ್ಸ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
+    $("#inboxList").innerHTML = `<p class="muted">${t("ಇನ್\u200cಬಾಕ್ಸ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`;
   }
 }
 
@@ -2054,7 +2464,7 @@ async function renderChat(chatId) {
   const me = state.user.uid;
   const parts = String(chatId || "").split("_");
   if (parts.length !== 2 || !parts.includes(me)) {
-    view.innerHTML = errorCard("ಈ ಚಾಟ್ ನಿಮಗೆ ಲಭ್ಯವಿಲ್ಲ.");
+    view.innerHTML = errorCard(t("ಈ ಚಾಟ್ ನಿಮಗೆ ಲಭ್ಯವಿಲ್ಲ."));
     return;
   }
   const otherUid = parts.find((u) => u !== me);
@@ -2063,8 +2473,8 @@ async function renderChat(chatId) {
       <div id="chatHead">${loadingHtml()}</div>
       <div class="chat-box" id="chatBox"></div>
       <form class="chat-form" id="chatForm">
-        <input id="chatInput" maxlength="1000" placeholder="ಮೆಸೇಜ್ ಬರೆಯಿರಿ..." autocomplete="off">
-        <button class="btn" type="submit">ಕಳುಹಿಸಿ</button>
+        <input id="chatInput" maxlength="1000" placeholder="${t("ಮೆಸೇಜ್ ಬರೆಯಿರಿ...")}" autocomplete="off">
+        <button class="btn" type="submit">${t("ಕಳುಹಿಸಿ")}</button>
       </form>
     </div>`;
   // ಇನ್ನೊಬ್ಬರ ವಿವರ
@@ -2075,9 +2485,9 @@ async function renderChat(chatId) {
   } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
   $("#chatHead").innerHTML = `
     <div class="chat-head">
-      <a href="#/inbox">‹ ಹಿಂದೆ</a>
-      ${avatarHtml(other || { displayName: "ಯಾರೋ" }, 42)}
-      <div><b>${esc(other?.displayName || "ಯಾರೋ")}</b>${badgeHtml(other?.username, 18)}${other?.username ? `<div class="uname muted">@${esc(other.username)}</div>` : ""}</div>
+      <a href="#/inbox">${t("‹ ಹಿಂದೆ")}</a>
+      ${avatarHtml(other || { displayName: t("ಯಾರೋ") }, 42)}
+      <div><b>${esc(other?.displayName || t("ಯಾರೋ"))}</b>${badgeHtml(other?.username, 18)}${other?.username ? `<div class="uname muted">@${esc(other.username)}</div>` : ""}</div>
     </div>`;
   // ನನ್ನ ಓದದ ಎಣಿಕೆ 0 ಮಾಡಿ (ಚಾಟ್ ಇದ್ದರೆ ಮಾತ್ರ)
   try {
@@ -2088,17 +2498,17 @@ async function renderChat(chatId) {
   } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
   // ಮೆಸೇಜ್‌ಗಳು (live)
   const box = $("#chatBox");
-  box.innerHTML = `<p class="muted">ಮೆಸೇಜ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...</p>`;
+  box.innerHTML = `<p class="muted">${t("ಮೆಸೇಜ್\u200cಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...")}</p>`;
   const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
   chatUnsub = onSnapshot(q, (snap) => {
     const msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (!msgs.length) { box.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಮೊದಲ ಮೆಸೇಜ್ ಕಳುಹಿಸಿ.</p>`; return; }
+    if (!msgs.length) { box.innerHTML = `<p class="muted">${t("ಇನ್ನೂ ಯಾವ ಮೆಸೇಜ್ ಇಲ್ಲ — ಮೊದಲ ಮೆಸೇಜ್ ಕಳುಹಿಸಿ.")}</p>`; return; }
     box.innerHTML = msgs.map((m) => {
       const mine = m.senderId === me;
       return `<div class="msg ${mine ? "mine" : "theirs"}">${esc(m.text || "")}<div class="msg-time">${timeAgo(m.createdAt)}</div></div>`;
     }).join("");
     box.scrollIntoView({ block: "end" });
-  }, () => { box.innerHTML = `<p class="muted">ಮೆಸೇಜ್‌ಗಳು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`; });
+  }, () => { box.innerHTML = `<p class="muted">${t("ಮೆಸೇಜ್\u200cಗಳು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`; });
   $("#chatForm").onsubmit = async (e) => {
     e.preventDefault();
     const input = $("#chatInput");
@@ -2111,7 +2521,7 @@ async function renderChat(chatId) {
       if (!chatSnap.exists()) {
         await setDoc(chatRef, {
           participants: [me, otherUid].sort(),
-          participantNames: { [me]: state.profile.displayName, [otherUid]: other?.displayName || "ಯಾರೋ" },
+          participantNames: { [me]: state.profile.displayName, [otherUid]: other?.displayName || t("ಯಾರೋ") },
           participantPhotos: { [me]: state.profile.photoURL || "", [otherUid]: other?.photoURL || "" },
           participantUsernames: { [me]: state.profile.username || "", [otherUid]: other?.username || "" },
           lastMessage: "",
@@ -2132,10 +2542,10 @@ async function renderChat(chatId) {
         [`unread.${otherUid}`]: increment(1),
         [`participantUsernames.${me}`]: state.profile.username || "",
       });
-      sendNotification(otherUid, "message", `${state.profile.displayName} ನಿಮಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದ್ದಾರೆ`, null, chatId);
+      sendNotification(otherUid, "message", `${state.profile.displayName} ${t("ನಿಮಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದ್ದಾರೆ")}`, null, chatId);
     } catch (err) {
       console.error(err);
-      toast("ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      toast(t("ಮೆಸೇಜ್ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
       input.value = text;
     }
   };
@@ -2149,9 +2559,9 @@ async function renderProfileByUsername(username) {
   view.innerHTML = loadingHtml();
   try {
     const snap = await getDoc(doc(db, "usernames", username.toLowerCase()));
-    if (!snap.exists()) { view.innerHTML = errorCard("ಈ ಬಳಕೆದಾರರು ಸಿಗಲಿಲ್ಲ."); return; }
+    if (!snap.exists()) { view.innerHTML = errorCard(t("ಈ ಬಳಕೆದಾರರು ಸಿಗಲಿಲ್ಲ.")); return; }
     await renderProfile(snap.data().uid, username);
-  } catch (e) { view.innerHTML = errorCard("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ."); }
+  } catch (e) { view.innerHTML = errorCard(t("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")); }
 }
 
 async function renderOwnProfile() {
@@ -2206,15 +2616,15 @@ async function renderProfile(uid, usernameHint = "") {
     view.innerHTML = `
       <div class="card center">
         <div class="profile-head">
-          <span class="avatar-initial" style="width:92px;height:92px;font-size:38px">${esc((usernameHint || "ಕ")[0])}</span>
+          <span class="avatar-initial" style="width:92px;height:92px;font-size:38px">${esc((usernameHint || t("ಕ"))[0])}</span>
           <h2>@${esc(usernameHint)}${badgeHtml(usernameHint, 20)}</h2>
         </div>
-        <p class="privacy-notice">ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.</p>
-        <a class="btn" href="#/friends">ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ</a>
+        <p class="privacy-notice">${t("ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.")}</p>
+        <a class="btn" href="#/friends">${t("ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ")}</a>
       </div>`;
     return;
   }
-  if (!userDoc) { view.innerHTML = errorCard("ಈ ಪ್ರೊಫೈಲ್ ಸಿಗಲಿಲ್ಲ."); return; }
+  if (!userDoc) { view.innerHTML = errorCard(t("ಈ ಪ್ರೊಫೈಲ್ ಸಿಗಲಿಲ್ಲ.")); return; }
 
   const isOwner = state.user?.uid === uid;
   const viewerUid = state.user?.uid || null;
@@ -2229,9 +2639,9 @@ async function renderProfile(uid, usernameHint = "") {
           <h2>${esc(userDoc.displayName)}${badgeHtml(userDoc.username, 22)}</h2>
           <div class="uname muted">@${esc(userDoc.username)}</div>
         </div>
-        <p class="privacy-notice">ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.</p>
-        ${state.user && !isOwner ? `<button class="btn" id="reqBtn">ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ</button>` : ""}
-        ${!state.user ? `<a class="btn" href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>` : ""}
+        <p class="privacy-notice">${t("ಈ ಪ್ರೊಫೈಲ್ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಗೋಚರ. ಸ್ನೇಹಿತರಾದ ನಂತರ ವಿವರಗಳು ಕಾಣಿಸುತ್ತವೆ.")}</p>
+        ${state.user && !isOwner ? `<button class="btn" id="reqBtn">${t("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ")}</button>` : ""}
+        ${!state.user ? `<a class="btn" href="#/login">${t("ಲಾಗಿನ್ ಮಾಡಿ")}</a>` : ""}
       </div>`;
     const rb = $("#reqBtn");
     if (rb) rb.onclick = () => sendFriendRequest(uid, userDoc);
@@ -2270,35 +2680,35 @@ async function renderProfile(uid, usernameHint = "") {
       <div class="profile-head">
         ${avatarHtml(userDoc, 92)}
         <h2>${esc(userDoc.displayName)}${badgeHtml(userDoc.username, 22)}</h2>
-        ${userDoc.penName ? `<div class="pen-name">ಕಾವ್ಯನಾಮ: ${esc(userDoc.penName)}</div>` : ""}
+        ${userDoc.penName ? `<div class="pen-name">${t("ಕಾವ್ಯನಾಮ:")} ${esc(userDoc.penName)}</div>` : ""}
         <div class="uname muted">@${esc(userDoc.username)}</div>
         ${userDoc.bio ? `<p>${esc(userDoc.bio)}</p>` : ""}
         ${socialLinksHtml(userDoc)}
       </div>
       <div class="profile-stats">
-        <div class="stat"><b>${posts.length}</b><span>ಬರಹಗಳು</span></div>
-        ${friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>ಸ್ನೇಹಿತರು</span></div>` : ""}
-        ${followersCount !== null ? `<div class="stat"><b>${followersCount}</b><span>ಅನುಯಾಯಿಗಳು</span></div>` : ""}
-        ${followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>ಅನುಸರಿಸುವವರು</span></div>` : ""}
+        <div class="stat"><b>${posts.length}</b><span>${t("ಬರಹಗಳು")}</span></div>
+        ${friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>${t("ಸ್ನೇಹಿತರು")}</span></div>` : ""}
+        ${followersCount !== null ? `<div class="stat"><b>${followersCount}</b><span>${t("ಅನುಯಾಯಿಗಳು")}</span></div>` : ""}
+        ${followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>${t("ಅನುಸರಿಸುವವರು")}</span></div>` : ""}
       </div>
       <div class="center" id="profileActions"></div>
     </div>
-    <h3 class="section-title">${esc(userDoc.displayName)} ಅವರ ಬರಹಗಳು</h3>
+    <h3 class="section-title">${esc(userDoc.displayName)} ${t("ಅವರ ಬರಹಗಳು")}</h3>
     <div id="profilePosts">
-      ${posts.length ? posts.map(postCardHtml).join("") : `<div class="card empty">ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.</div>`}
+      ${posts.length ? posts.map(postCardHtml).join("") : `<div class="card empty">${t("ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.")}</div>`}
     </div>`;
 
   const actions = $("#profileActions");
   if (isOwner) {
     actions.innerHTML = `
-      <a class="btn btn-outline btn-sm" href="#/settings">ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ</a>
-      <a class="btn btn-ghost btn-sm" href="#/friends">ನನ್ನ ಸ್ನೇಹಿತರು</a>`;
+      <a class="btn btn-outline btn-sm" href="#/settings">${t("ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ")}</a>
+      <a class="btn btn-ghost btn-sm" href="#/friends">${t("ನನ್ನ ಸ್ನೇಹಿತರು")}</a>`;
   } else if (state.user) {
     await renderFriendAction(actions, uid, userDoc);
     const msgBtn = document.createElement("button");
     msgBtn.className = "btn btn-sm";
     msgBtn.type = "button";
-    msgBtn.textContent = "ಮೆಸೇಜ್";
+    msgBtn.textContent = t("ಮೆಸೇಜ್");
     msgBtn.onclick = () => { location.hash = `#/chat/${chatIdFor(state.user.uid, uid)}`; };
     actions.appendChild(msgBtn);
     await renderFollowAction(actions, uid);
@@ -2319,14 +2729,14 @@ async function renderFollowAction(container, uid) {
   const btn = document.createElement("button");
   btn.className = isFollowing ? "btn btn-ghost btn-sm" : "btn btn-outline btn-sm";
   btn.type = "button";
-  btn.textContent = isFollowing ? "✓ ಅನುಸರಿಸುತ್ತಿರುವೆ" : "ಅನುಸರಿಸಿ";
+  btn.textContent = isFollowing ? t("✓ ಅನುಸರಿಸುತ್ತಿರುವೆ") : t("ಅನುಸರಿಸಿ");
   btn.onclick = async () => {
     btn.disabled = true;
     try {
       if (state.following.has(uid)) {
         await deleteDoc(doc(db, "follows", followId));
         state.following.delete(uid);
-        toast("ಅನುಸರಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ");
+        toast(t("ಅನುಸರಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ"));
       } else {
         await setDoc(doc(db, "follows", followId), {
           followerId: state.user.uid,
@@ -2334,11 +2744,11 @@ async function renderFollowAction(container, uid) {
           createdAt: serverTimestamp(),
         });
         state.following.add(uid);
-        sendNotification(uid, "follow", `${state.profile.displayName} ನಿಮ್ಮನ್ನು ಅನುಸರಿಸುತ್ತಿದ್ದಾರೆ`);
-        toast("ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ");
+        sendNotification(uid, "follow", `${state.profile.displayName} ${t("ನಿಮ್ಮನ್ನು ಅನುಸರಿಸುತ್ತಿದ್ದಾರೆ")}`);
+        toast(t("ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ"));
       }
       route();
-    } catch (e) { console.error(e); toast("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); btn.disabled = false; }
+    } catch (e) { console.error(e); toast(t("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")); btn.disabled = false; }
   };
   container.appendChild(btn);
 }
@@ -2346,42 +2756,42 @@ async function renderFollowAction(container, uid) {
 async function renderFriendAction(container, uid, userDoc) {
   if (isFriend(uid)) {
     container.innerHTML = `
-      <span class="btn btn-ghost btn-sm" style="cursor:default">✓ ಸ್ನೇಹಿತರು</span>
-      <button class="btn btn-outline btn-sm" id="removeFriendBtn">ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಿರಿ</button>`;
+      <span class="btn btn-ghost btn-sm" style="cursor:default">${t("✓ ಸ್ನೇಹಿತರು")}</span>
+      <button class="btn btn-outline btn-sm" id="removeFriendBtn">${t("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಿರಿ")}</button>`;
     $("#removeFriendBtn").onclick = async () => {
-      if (!confirm("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?")) return;
+      if (!confirm(t("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?"))) return;
       try {
         const batch = writeBatch(db);
         batch.delete(doc(db, "friends", state.user.uid, "list", uid));
         batch.delete(doc(db, "friends", uid, "list", state.user.uid));
         await batch.commit();
         state.friends.delete(uid);
-        toast("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ");
+        toast(t("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ"));
         route();
-      } catch (e) { toast("ತೆಗೆಯಲಾಗಲಿಲ್ಲ."); }
+      } catch (e) { toast(t("ತೆಗೆಯಲಾಗಲಿಲ್ಲ.")); }
     };
     return;
   }
   // ಒಳಬರುವ ವಿನಂತಿ ಇದೆಯೇ?
   const incoming = await getDoc(doc(db, "friendRequests", state.user.uid, "requests", uid)).catch(() => null);
   if (incoming?.exists() && incoming.data().status === "pending") {
-    container.innerHTML = `<button class="btn btn-sm" id="acceptBtn">ಸ್ನೇಹಿತರ ವಿನಂತಿ ಸ್ವೀಕರಿಸಿ</button>`;
+    container.innerHTML = `<button class="btn btn-sm" id="acceptBtn">${t("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಸ್ವೀಕರಿಸಿ")}</button>`;
     $("#acceptBtn").onclick = () => acceptFriendRequest(uid, userDoc);
     return;
   }
   const outgoing = await getDoc(doc(db, "friendRequests", uid, "requests", state.user.uid)).catch(() => null);
   if (outgoing?.exists() && outgoing.data().status === "pending") {
     container.innerHTML = `
-      <span class="btn btn-ghost btn-sm" style="cursor:default">ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ</span>
-      <button class="btn btn-outline btn-sm" id="cancelReqBtn">ವಿನಂತಿ ರದ್ದು ಮಾಡಿ</button>`;
+      <span class="btn btn-ghost btn-sm" style="cursor:default">${t("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ")}</span>
+      <button class="btn btn-outline btn-sm" id="cancelReqBtn">${t("ವಿನಂತಿ ರದ್ದು ಮಾಡಿ")}</button>`;
     $("#cancelReqBtn").onclick = async () => {
       await deleteDoc(doc(db, "friendRequests", uid, "requests", state.user.uid)).catch(() => {});
-      toast("ವಿನಂತಿ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ");
+      toast(t("ವಿನಂತಿ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ"));
       route();
     };
     return;
   }
-  container.innerHTML = `<button class="btn btn-sm" id="sendReqBtn">ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ</button>`;
+  container.innerHTML = `<button class="btn btn-sm" id="sendReqBtn">${t("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿ")}</button>`;
   $("#sendReqBtn").onclick = () => sendFriendRequest(uid, userDoc);
 }
 
@@ -2394,10 +2804,10 @@ async function sendFriendRequest(toUid, toUser) {
       status: "pending",
       createdAt: serverTimestamp(),
     });
-    sendNotification(toUid, "friend_request", `${state.profile.displayName} (@${state.profile.username}) ನಿಮಗೆ ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿದ್ದಾರೆ`);
-    toast("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ");
+    sendNotification(toUid, "friend_request", `${state.profile.displayName} (@${state.profile.username}${t(") ನಿಮಗೆ ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಿದ್ದಾರೆ")}`);
+    toast(t("ಸ್ನೇಹಿತರ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ"));
     route();
-  } catch (e) { console.error(e); toast("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ."); }
+  } catch (e) { console.error(e); toast(t("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ.")); }
 }
 
 async function acceptFriendRequest(fromUid, fromUser) {
@@ -2417,10 +2827,10 @@ async function acceptFriendRequest(fromUid, fromUser) {
     batch.update(doc(db, "friendRequests", state.user.uid, "requests", fromUid), { status: "accepted" });
     await batch.commit();
     state.friends.add(fromUid);
-    sendNotification(fromUid, "friend_accept", `${state.profile.displayName} ನಿಮ್ಮ ಸ್ನೇಹಿತರ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದರು`);
-    toast("ಸ್ನೇಹಿತರಾದಿರಿ!");
+    sendNotification(fromUid, "friend_accept", `${state.profile.displayName} ${t("ನಿಮ್ಮ ಸ್ನೇಹಿತರ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದರು")}`);
+    toast(t("ಸ್ನೇಹಿತರಾದಿರಿ!"));
     route();
-  } catch (e) { console.error(e); toast("ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ."); }
+  } catch (e) { console.error(e); toast(t("ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ.")); }
 }
 
 // ============================================================
@@ -2432,83 +2842,89 @@ async function renderSettings() {
   const isEmailUser = state.user.providerData.some((x) => x.providerId === "password");
   view.innerHTML = `
     <div class="card">
-      <h2>ಪ್ರೊಫೈಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</h2>
+      <h2>${t("ಪ್ರೊಫೈಲ್ ಸೆಟ್ಟಿಂಗ್\u200cಗಳು")}</h2>
       <form id="settingsForm">
-        <div class="field"><label>ಪ್ರೊಫೈಲ್ ಫೋಟೋ</label>
+        <div class="field"><label>${t("ಪ್ರೊಫೈಲ್ ಫೋಟೋ")}</label>
           <div class="row">${avatarHtml(p, 56)}<input id="avatarFile" type="file" accept="image/*"></div>
-          <p class="hint">ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.</p>
+          <p class="hint">${t("ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.")}</p>
           <p class="error" id="avatarError" hidden></p></div>
-        <div class="field"><label>ಕವರ್ ಫೋಟೋ</label>
-          <div class="cover-preview" id="coverPreview">${p.coverURL ? `<img src="${esc(p.coverURL)}" alt="">` : `<span class="cover-placeholder">ಕವರ್ ಫೋಟೋ ಇಲ್ಲ — ಅಗಲವಾದ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ</span>`}</div>
+        <div class="field"><label>${t("ಕವರ್ ಫೋಟೋ")}</label>
+          <div class="cover-preview" id="coverPreview">${p.coverURL ? `<img src="${esc(p.coverURL)}" alt="">` : `<span class="cover-placeholder">${t("ಕವರ್ ಫೋಟೋ ಇಲ್ಲ — ಅಗಲವಾದ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ")}</span>`}</div>
           <input id="coverFile" type="file" accept="image/*" style="margin-top:8px">
-          <p class="hint">ಪ್ರೊಫೈಲ್ ಹಿಂದೆ FB ತರಹ ಕಾಣಿಸುತ್ತದೆ. ಅಗಲವಾದ ಫೋಟೋ ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತದೆ (ಕನಿಷ್ಠ 1200px ಅಗಲ).</p>
+          <p class="hint">${t("ಪ್ರೊಫೈಲ್ ಹಿಂದೆ FB ತರಹ ಕಾಣಿಸುತ್ತದೆ. ಅಗಲವಾದ ಫೋಟೋ ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತದೆ (ಕನಿಷ್ಠ 1200px ಅಗಲ).")}</p>
           <p class="error" id="coverError" hidden></p></div>
-        <div class="field"><label for="setDisplayName">ಹೆಸರು</label>
+        <div class="field"><label for="setDisplayName">${t("ಹೆಸರು")}</label>
           <input id="setDisplayName" required maxlength="60" value="${esc(p.displayName)}"></div>
-        <div class="field"><label for="setUsername">ಬಳಕೆದಾರ ಹೆಸರು</label>
+        <div class="field"><label for="setUsername">${t("ಬಳಕೆದಾರ ಹೆಸರು")}</label>
           <input id="setUsername" required maxlength="30" value="${esc(p.username)}">
-          <p class="hint">ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ಬದಲಾಯಿಸಿದರೆ ಹಳೆಯ ಲಿಂಕ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.</p>
+          <p class="hint">${t("ಸಣ್ಣ ಅಕ್ಷರಗಳು, ಸಂಖ್ಯೆಗಳು ಮತ್ತು _ ಮಾತ್ರ. ಬದಲಾಯಿಸಿದರೆ ಹಳೆಯ ಲಿಂಕ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.")}</p>
           <p class="error" id="setUsernameError" hidden></p></div>
-        <div class="field"><label for="setPenName">ಕಾವ್ಯನಾಮ</label>
+        <div class="field"><label for="setPenName">${t("ಕಾವ್ಯನಾಮ")}</label>
           <input id="setPenName" maxlength="60" value="${esc(p.penName || "")}"></div>
-        <div class="field"><label for="setBio">ಪರಿಚಯ</label>
+        <div class="field"><label for="setBio">${t("ಪರಿಚಯ")}</label>
           <textarea id="setBio" maxlength="300" style="min-height:80px">${esc(p.bio || "")}</textarea></div>
-        <div class="field"><label for="setWebsite">ವೆಬ್‌ಸೈಟ್ ಲಿಂಕ್ (ಐಚ್ಛಿಕ)</label>
-          <input id="setWebsite" maxlength="200" placeholder="https://ನಿಮ್ಮ-ವೆಬ್‌ಸೈಟ್.com" value="${esc(p.website || "")}"></div>
-        <div class="field"><label>ಸೋಶಿಯಲ್ ಲಿಂಕ್‌ಗಳು (ಐಚ್ಛಿಕ)</label>
+        <div class="field"><label for="setWebsite">${t("ವೆಬ್\u200cಸೈಟ್ ಲಿಂಕ್ (ಐಚ್ಛಿಕ)")}</label>
+          <input id="setWebsite" maxlength="200" placeholder="${t("https://ನಿಮ್ಮ-ವೆಬ್\u200cಸೈಟ್.com")}" value="${esc(p.website || "")}"></div>
+        <div class="field"><label>${t("ಸೋಶಿಯಲ್ ಲಿಂಕ್\u200cಗಳು (ಐಚ್ಛಿಕ)")}</label>
           <div class="social-inputs">
-            <input id="setInstagram" maxlength="200" placeholder="Instagram — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.instagram || "")}">
-            <input id="setFacebook" maxlength="200" placeholder="Facebook — ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.facebook || "")}">
-            <input id="setYoutube" maxlength="200" placeholder="YouTube — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.youtube || "")}">
-            <input id="setX" maxlength="200" placeholder="X — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್" value="${esc(p.x || "")}">
+            <input id="setInstagram" maxlength="200" placeholder="${t("Instagram — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್")}" value="${esc(p.instagram || "")}">
+            <input id="setFacebook" maxlength="200" placeholder="${t("Facebook — ಹೆಸರು ಅಥವಾ ಲಿಂಕ್")}" value="${esc(p.facebook || "")}">
+            <input id="setYoutube" maxlength="200" placeholder="${t("YouTube — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್")}" value="${esc(p.youtube || "")}">
+            <input id="setX" maxlength="200" placeholder="${t("X — @ಹೆಸರು ಅಥವಾ ಲಿಂಕ್")}" value="${esc(p.x || "")}">
           </div></div>
-        <div class="field"><label for="setVisibility">ಪ್ರೊಫೈಲ್ ಗೋಚರತೆ</label>
+        <div class="field"><label>${t("Kosha ಭಾಷೆ / Language")}</label>
+          <div class="row">
+            <button type="button" class="btn ${state.lang === "kn" ? "" : "btn-outline"} btn-sm" id="langKnBtn">ಕನ್ನಡ</button>
+            <button type="button" class="btn ${state.lang === "en" ? "" : "btn-outline"} btn-sm" id="langEnBtn">English</button>
+          </div>
+          <p class="hint">${t("ಆಯ್ಕೆ ಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಕೋಶ ಕಾಣಿಸುತ್ತದೆ.")}</p></div>
+        <div class="field"><label for="setVisibility">${t("ಪ್ರೊಫೈಲ್ ಗೋಚರತೆ")}</label>
           <select id="setVisibility">
-            <option value="public" ${p.privacy?.profileVisibility !== "friends" ? "selected" : ""}>ಸಾರ್ವಜನಿಕ — ಎಲ್ಲರೂ ನೋಡಬಹುದು</option>
-            <option value="friends" ${p.privacy?.profileVisibility === "friends" ? "selected" : ""}>ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ</option>
+            <option value="public" ${p.privacy?.profileVisibility !== "friends" ? "selected" : ""}>${t("ಸಾರ್ವಜನಿಕ — ಎಲ್ಲರೂ ನೋಡಬಹುದು")}</option>
+            <option value="friends" ${p.privacy?.profileVisibility === "friends" ? "selected" : ""}>${t("ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ")}</option>
           </select></div>
-        <div class="field"><label for="setComments">ಕಾಮೆಂಟ್‌ಗಳು</label>
+        <div class="field"><label for="setComments">${t("ಕಾಮೆಂಟ್\u200cಗಳು")}</label>
           <select id="setComments">
-            <option value="everyone" ${p.privacy?.allowComments !== "friends" ? "selected" : ""}>ಎಲ್ಲರೂ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು</option>
-            <option value="friends" ${p.privacy?.allowComments === "friends" ? "selected" : ""}>ಸ್ನೇಹಿತರು ಮಾತ್ರ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು</option>
+            <option value="everyone" ${p.privacy?.allowComments !== "friends" ? "selected" : ""}>${t("ಎಲ್ಲರೂ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು")}</option>
+            <option value="friends" ${p.privacy?.allowComments === "friends" ? "selected" : ""}>${t("ಸ್ನೇಹಿತರು ಮಾತ್ರ ಕಾಮೆಂಟ್ ಮಾಡಬಹುದು")}</option>
           </select></div>
-        <button class="btn btn-block" type="submit" id="saveSettingsBtn">ಉಳಿಸಿ</button>
+        <button class="btn btn-block" type="submit" id="saveSettingsBtn">${t("ಉಳಿಸಿ")}</button>
       </form>
     </div>
     ${isEmailUser ? `
     <div class="card">
-      <h3>ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ</h3>
+      <h3>${t("ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಿ")}</h3>
       <form id="passwordForm">
-        <div class="field"><label for="newPassword">ಹೊಸ ಪಾಸ್‌ವರ್ಡ್</label>
-          <input id="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
-        <button class="btn btn-outline btn-block" type="submit" id="pwBtn">ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ</button>
-        <p class="hint">ಇತ್ತೀಚೆಗೆ ಲಾಗಿನ್ ಮಾಡಿಲ್ಲದಿದ್ದರೆ, ಮೊದಲು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಬೇಕಾಗಬಹುದು.</p>
+        <div class="field"><label for="newPassword">${t("ಹೊಸ ಪಾಸ್\u200cವರ್ಡ್")}</label>
+          <input id="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="${t("ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು")}"></div>
+        <button class="btn btn-outline btn-block" type="submit" id="pwBtn">${t("ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಿ")}</button>
+        <p class="hint">${t("ಇತ್ತೀಚೆಗೆ ಲಾಗಿನ್ ಮಾಡಿಲ್ಲದಿದ್ದರೆ, ಮೊದಲು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಬೇಕಾಗಬಹುದು.")}</p>
       </form>
     </div>` : `
     <div class="card">
-      <h3>ಪಾಸ್‌ವರ್ಡ್</h3>
-      <p class="muted">ನೀವು Google ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡುತ್ತೀರಿ — ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾವಣೆ Google ಖಾತೆಯಲ್ಲಿ ಮಾಡಬೇಕು.</p>
+      <h3>${t("ಪಾಸ್\u200cವರ್ಡ್")}</h3>
+      <p class="muted">${t("ನೀವು Google ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡುತ್ತೀರಿ — ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾವಣೆ Google ಖಾತೆಯಲ್ಲಿ ಮಾಡಬೇಕು.")}</p>
     </div>`}
     <div class="card">
       <h3>2-step authentication</h3>
-      <div id="mfaBox">${loadingHtml("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")}</div>
+      <div id="mfaBox">${loadingHtml(t("ಲೋಡ್ ಆಗುತ್ತಿದೆ..."))}</div>
     </div>
     <div class="card danger-zone">
-      <h3>ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</h3>
-      <p class="muted">ಈ ಕ್ರಮೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಎಲ್ಲಾ ಬರಹಗಳು, ಕಾಮೆಂಟ್‌ಗಳು, like ಗಳು, ಕಥೆಗಳು, ಸ್ನೇಹಿತರ ಪಟ್ಟಿ, ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ಚಾಟ್‌ಗಳು/ಮೆಸೇಜ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ — ಎದುರಿನವರಿಗೂ ನಿಮ್ಮ ಚಾಟ್ ಕಾಣುವುದಿಲ್ಲ.</p>
-      <button class="btn btn-block" id="deleteAccountBtn" type="button">ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</button>
+      <h3>${t("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ")}</h3>
+      <p class="muted">${t("ಈ ಕ್ರಮೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಎಲ್ಲಾ ಬರಹಗಳು, ಕಾಮೆಂಟ್\u200cಗಳು, like ಗಳು, ಕಥೆಗಳು, ಸ್ನೇಹಿತರ ಪಟ್ಟಿ, ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ಚಾಟ್\u200cಗಳು/ಮೆಸೇಜ್\u200cಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ — ಎದುರಿನವರಿಗೂ ನಿಮ್ಮ ಚಾಟ್ ಕಾಣುವುದಿಲ್ಲ.")}</p>
+      <button class="btn btn-block" id="deleteAccountBtn" type="button">${t("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ")}</button>
       <div id="deleteFlow" hidden>
-        <p class="muted" style="margin-top:12px">ಖಚಿತಪಡಿಸಲು, ಕೆಳಗೆ <b>ಅಳಿಸಿ</b> ಎಂದು ಟೈಪ್ ಮಾಡಿ:</p>
+        <p class="muted" style="margin-top:12px">${t("ಖಚಿತಪಡಿಸಲು, ಕೆಳಗೆ")} <b>ಅಳಿಸಿ</b> ${t("ಎಂದು ಟೈಪ್ ಮಾಡಿ:")}</p>
         <div class="field"><input id="deleteConfirmText" placeholder="ಅಳಿಸಿ" autocomplete="off"></div>
-        ${isEmailUser ? `<div class="field"><label for="deletePassword">ಪಾಸ್‌ವರ್ಡ್ (ಖಚಿತಪಡಿಸಲು)</label>
-          <input id="deletePassword" type="password" autocomplete="current-password" placeholder="ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್"></div>` : ``}
+        ${isEmailUser ? `<div class="field"><label for="deletePassword">${t("ಪಾಸ್\u200cವರ್ಡ್ (ಖಚಿತಪಡಿಸಲು)")}</label>
+          <input id="deletePassword" type="password" autocomplete="current-password" placeholder="${t("ನಿಮ್ಮ ಪಾಸ್\u200cವರ್ಡ್")}"></div>` : ``}
         <p class="error" id="deleteError" hidden></p>
         <p class="muted small" id="deleteProgress" hidden></p>
-        <button class="btn btn-block" id="deleteConfirmBtn" type="button">ಖಚಿತ — ಖಾತೆ ಅಳಿಸಿ</button>
+        <button class="btn btn-block" id="deleteConfirmBtn" type="button">${t("ಖಚಿತ — ಖಾತೆ ಅಳಿಸಿ")}</button>
       </div>
     </div>
     <div class="card center">
-      <button class="btn btn-ghost" id="logoutBtn2">ಲಾಗ್ಔಟ್</button>
+      <button class="btn btn-ghost" id="logoutBtn2">${t("ಲಾಗ್ಔಟ್")}</button>
     </div>`;
   $("#setUsername").addEventListener("input", (e) => {
     e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
@@ -2543,14 +2959,17 @@ async function renderSettings() {
     coverPreviewUrl = URL.createObjectURL(f);
     box.innerHTML = `<img src="${coverPreviewUrl}" alt="">`;
   });
-  $("#logoutBtn2").onclick = async () => { await signOut(auth); toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ"); location.hash = "#/"; };
+  // ಭಾಷೆ ಬದಲಾಯಿಸಿ (Kosha ಭಾಷೆ).
+  $("#langKnBtn").onclick = () => setLang("kn");
+  $("#langEnBtn").onclick = () => setLang("en");
+  $("#logoutBtn2").onclick = async () => { await signOut(auth); toast(t("ಲಾಗ್ಔಟ್ ಆಗಿದೆ")); location.hash = "#/"; };
   $("#settingsForm").onsubmit = async (e) => {
     e.preventDefault();
     const newUsername = $("#setUsername").value.trim().toLowerCase();
     const errEl = $("#setUsernameError");
     const avatarErr = $("#avatarError");
     avatarErr.hidden = true;
-    if (newUsername.length < 3) { errEl.textContent = "ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."; errEl.hidden = false; return; }
+    if (newUsername.length < 3) { errEl.textContent = t("ಬಳಕೆದಾರ ಹೆಸರು ಕನಿಷ್ಠ 3 ಅಕ್ಷರಗಳಿರಬೇಕು."); errEl.hidden = false; return; }
     const btn = $("#saveSettingsBtn");
     btn.disabled = true;
     try {
@@ -2566,12 +2985,12 @@ async function renderSettings() {
           // ಹಳೆಯ ಫೋಟೋದೊಂದಿಗೆ "ಉಳಿಸಲಾಗಿದೆ" ಎಂದು ತೋರಿಸುವುದು ತಪ್ಪು (silent failure).
           console.error(err);
           const msg = err && err.message === "unsupported-format"
-            ? "ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ"
+            ? t("ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ")
             : err && err.message === "image-read-failed"
-              ? "ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ"
+              ? t("ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ")
               : err && err.message === "cloudinary-not-configured"
-                ? "ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"
-                : "ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ";
+                ? t("ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು")
+                : t("ಫೋಟೋ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ");
           avatarErr.textContent = msg;
           avatarErr.hidden = false;
           toast(msg);
@@ -2590,12 +3009,12 @@ async function renderSettings() {
           console.error(err);
           const coverErr = $("#coverError");
           const msg = err && err.message === "unsupported-format"
-            ? "ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ"
+            ? t("ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ")
             : err && err.message === "image-read-failed"
-              ? "ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ"
+              ? t("ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ")
               : err && err.message === "cloudinary-not-configured"
-                ? "ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"
-                : "ಕವರ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ";
+                ? t("ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು")
+                : t("ಕವರ್ ಫೋಟೋ ಅಪ್\u200cಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ");
           coverErr.textContent = msg;
           coverErr.hidden = false;
           toast(msg);
@@ -2622,13 +3041,13 @@ async function renderSettings() {
       };
       if (newUsername !== oldUsername) {
         if (isUsernameReserved(newUsername)) {
-          errEl.textContent = "ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+          errEl.textContent = t("ಈ ಹೆಸರು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ — ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.");
           errEl.hidden = false;
           btn.disabled = false;
           return;
         }
         if (!(await isUsernameFree(newUsername))) {
-          errEl.textContent = "ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.";
+          errEl.textContent = t("ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಬೇರೊಂದು ಆಯ್ಕೆ ಮಾಡಿ.");
           errEl.hidden = false;
           btn.disabled = false;
           return;
@@ -2652,11 +3071,11 @@ async function renderSettings() {
         })));
       } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
       renderTopActions();
-      toast("ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಉಳಿಸಲಾಗಿದೆ");
+      toast(t("ಸೆಟ್ಟಿಂಗ್\u200cಗಳು ಉಳಿಸಲಾಗಿದೆ"));
       location.hash = "#/profile";
     } catch (err) {
       console.error(err);
-      toast("ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+      toast(t("ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
       btn.disabled = false;
     }
   };
@@ -2669,13 +3088,13 @@ async function renderSettings() {
       btn.disabled = true;
       try {
         await updatePassword(state.user, pw);
-        toast("ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ");
+        toast(t("ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಿದೆ"));
         $("#newPassword").value = "";
       } catch (err) {
         if (err.code === "auth/requires-recent-login") {
-          toast("ಮೊದಲು ಲಾಗ್ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ");
+          toast(t("ಮೊದಲು ಲಾಗ್ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ"));
         } else {
-          toast("ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ.");
+          toast(t("ಪಾಸ್\u200cವರ್ಡ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ."));
         }
       }
       btn.disabled = false;
@@ -2694,27 +3113,27 @@ async function renderSettings() {
     const totp = factors.find((f) => f.factorId === "totp");
     if (totp) {
       box.innerHTML = `
-        <p><b>2-step ಆನ್ ಆಗಿದೆ.</b> <span class="muted">(${esc(totp.displayName || "Authenticator app")})</span></p>
-        <p class="muted small">ಲಾಗಿನ್ ಮಾಡುವಾಗ authenticator app ನ 6 ಅಂಕಿಯ ಕೋಡ್ ಕೇಳಲಾಗುತ್ತದೆ. Authenticator app ಕಳೆದುಹೋದರೆ ಖಾತೆ lock ಆಗಬಹುದು — ಆಫ್ ಮಾಡುವ ಮುನ್ನ ಯೋಚಿಸಿ.</p>
-        <button class="btn btn-outline" id="mfaOffBtn" type="button">2-step ಆಫ್ ಮಾಡಿ</button>
+        <p><b>${t("2-step ಆನ್ ಆಗಿದೆ.")}</b> <span class="muted">(${esc(totp.displayName || "Authenticator app")})</span></p>
+        <p class="muted small">${t("ಲಾಗಿನ್ ಮಾಡುವಾಗ authenticator app ನ 6 ಅಂಕಿಯ ಕೋಡ್ ಕೇಳಲಾಗುತ್ತದೆ. Authenticator app ಕಳೆದುಹೋದರೆ ಖಾತೆ lock ಆಗಬಹುದು — ಆಫ್ ಮಾಡುವ ಮುನ್ನ ಯೋಚಿಸಿ.")}</p>
+        <button class="btn btn-outline" id="mfaOffBtn" type="button">${t("2-step ಆಫ್ ಮಾಡಿ")}</button>
         <p class="error" id="mfaBoxError" hidden></p>`;
       $("#mfaOffBtn").onclick = async () => {
-        if (!confirm("2-step authentication ಆಫ್ ಮಾಡಬೇಕೇ?")) return;
+        if (!confirm(t("2-step authentication ಆಫ್ ಮಾಡಬೇಕೇ?"))) return;
         try {
           await multiFactor(state.user).unenroll(totp);
-          toast("2-step ಆಫ್ ಮಾಡಲಾಗಿದೆ");
+          toast(t("2-step ಆಫ್ ಮಾಡಲಾಗಿದೆ"));
           renderMfaBox();
         } catch (err) {
           const el = $("#mfaBoxError");
-          el.textContent = err.code === "auth/requires-recent-login" ? "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ." : "ಆಫ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+          el.textContent = err.code === "auth/requires-recent-login" ? t("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.") : t("ಆಫ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
           el.hidden = false;
         }
       };
       return;
     }
     box.innerHTML = `
-      <p class="muted">ಲಾಗಿನ್ ಗೆ ಎರಡನೇ ಹಂತ ಸೇರಿಸಿ — authenticator app (ಉದಾ: Google Authenticator) ನ 6 ಅಂಕಿಯ ಕೋಡ್. SMS ಬೇಡ, ಉಚಿತ.</p>
-      <button class="btn" id="mfaOnBtn" type="button">2-step ಆನ್ ಮಾಡಿ</button>
+      <p class="muted">${t("ಲಾಗಿನ್ ಗೆ ಎರಡನೇ ಹಂತ ಸೇರಿಸಿ — authenticator app (ಉದಾ: Google Authenticator) ನ 6 ಅಂಕಿಯ ಕೋಡ್. SMS ಬೇಡ, ಉಚಿತ.")}</p>
+      <button class="btn" id="mfaOnBtn" type="button">${t("2-step ಆನ್ ಮಾಡಿ")}</button>
       <div id="mfaEnrollBox" hidden></div>
       <p class="error" id="mfaBoxError" hidden></p>`;
     $("#mfaOnBtn").onclick = async () => {
@@ -2725,15 +3144,15 @@ async function renderSettings() {
         totpSecret = await TotpMultiFactorGenerator.generateSecret(session);
         enrollBox.hidden = false;
         enrollBox.innerHTML = `
-          <p class="muted" style="margin-top:12px">Authenticator app ತೆರೆಯಿರಿ → ಖಾತೆ ಸೇರಿಸಿ → <b>setup key ಹಾಕಿ</b> ಆಯ್ಕೆ ಮಾಡಿ, ಕೆಳಗಿನ key ಹಾಕಿ:</p>
+          <p class="muted" style="margin-top:12px">${t("Authenticator app ತೆರೆಯಿರಿ → ಖಾತೆ ಸೇರಿಸಿ →")} <b>${t("setup key ಹಾಕಿ")}</b> ${t("ಆಯ್ಕೆ ಮಾಡಿ, ಕೆಳಗಿನ key ಹಾಕಿ:")}</p>
           <p class="mono">${esc(totpSecret.secretKey)}</p>
-          <button class="btn btn-outline btn-sm" id="mfaCopyKey" type="button">Key ನಕಲಿಸಿ</button>
-          <div class="field" style="margin-top:12px"><label for="mfaEnrollCode">App ನಲ್ಲಿ ಬರುವ 6 ಅಂಕಿಯ ಕೋಡ್</label>
+          <button class="btn btn-outline btn-sm" id="mfaCopyKey" type="button">${t("Key ನಕಲಿಸಿ")}</button>
+          <div class="field" style="margin-top:12px"><label for="mfaEnrollCode">${t("App ನಲ್ಲಿ ಬರುವ 6 ಅಂಕಿಯ ಕೋಡ್")}</label>
             <input id="mfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
-          <button class="btn btn-block" id="mfaVerifyBtn" type="button">ಖಚಿತಪಡಿಸಿ ಆನ್ ಮಾಡಿ</button>`;
+          <button class="btn btn-block" id="mfaVerifyBtn" type="button">${t("ಖಚಿತಪಡಿಸಿ ಆನ್ ಮಾಡಿ")}</button>`;
         $("#mfaCopyKey").onclick = async () => {
-          try { await navigator.clipboard.writeText(totpSecret.secretKey); toast("Key ನಕಲಿಸಲಾಗಿದೆ"); }
-          catch (e) { toast("ನಕಲಿಸಲಾಗಲಿಲ್ಲ — key ಕೈಯಾರೆ ಬರೆಯಿರಿ"); }
+          try { await navigator.clipboard.writeText(totpSecret.secretKey); toast(t("Key ನಕಲಿಸಲಾಗಿದೆ")); }
+          catch (e) { toast(t("ನಕಲಿಸಲಾಗಲಿಲ್ಲ — key ಕೈಯಾರೆ ಬರೆಯಿರಿ")); }
         };
         $("#mfaVerifyBtn").onclick = async () => {
           const code = $("#mfaEnrollCode").value.trim();
@@ -2741,15 +3160,15 @@ async function renderSettings() {
           try {
             const assertion = TotpMultiFactorGenerator.assertionForEnrollment(totpSecret, code);
             await multiFactor(state.user).enroll(assertion, "Authenticator app");
-            toast("2-step ಆನ್ ಆಗಿದೆ!");
+            toast(t("2-step ಆನ್ ಆಗಿದೆ!"));
             renderMfaBox();
           } catch (err) {
-            errEl.textContent = err.code === "auth/requires-recent-login" ? "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ." : authErrorText(err);
+            errEl.textContent = err.code === "auth/requires-recent-login" ? t("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.") : authErrorText(err);
             errEl.hidden = false;
           }
         };
       } catch (err) {
-        errEl.textContent = err.code === "auth/requires-recent-login" ? "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ." : "2-step ಶುರು ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+        errEl.textContent = err.code === "auth/requires-recent-login" ? t("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.") : t("2-step ಶುರು ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
         errEl.hidden = false;
       }
     };
@@ -2768,7 +3187,7 @@ async function renderSettings() {
     const showErr = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
     const progress = (msg) => { progEl.hidden = false; progEl.textContent = msg; };
     if ($("#deleteConfirmText").value.trim() !== "ಅಳಿಸಿ") {
-      showErr("ಖಚಿತಪಡಿಸಲು ಅಳಿಸಿ ಎಂದು ಟೈಪ್ ಮಾಡಿ.");
+      showErr(t("ಖಚಿತಪಡಿಸಲು ಅಳಿಸಿ ಎಂದು ಟೈಪ್ ಮಾಡಿ."));
       return;
     }
     errEl.hidden = true;
@@ -2784,17 +3203,17 @@ async function renderSettings() {
     };
     try {
       // 1. ಮತ್ತೆ ಖಚಿತಪಡಿಸಿ (recent login ಬೇಕು)
-      progress("ಖಾತೆಯನ್ನು ಖಚಿತಪಡಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ಖಾತೆಯನ್ನು ಖಚಿತಪಡಿಸಲಾಗುತ್ತಿದೆ..."));
       if (isEmailUser) {
         const pw = $("#deletePassword").value;
-        if (!pw) { showErr("ಖಚಿತಪಡಿಸಲು ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ."); btn.disabled = false; return; }
+        if (!pw) { showErr(t("ಖಚಿತಪಡಿಸಲು ಪಾಸ್\u200cವರ್ಡ್ ಹಾಕಿ.")); btn.disabled = false; return; }
         const cred = EmailAuthProvider.credential(state.user.email, pw);
         await reauthenticateWithCredential(state.user, cred);
       } else {
         await reauthenticateWithPopup(state.user, new GoogleAuthProvider());
       }
       // 2. ನಿಮ್ಮ ಬರಹಗಳು + ಅವುಗಳ ಕಾಮೆಂಟ್/like ಗಳು
-      progress("ನಿಮ್ಮ ಬರಹಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ನಿಮ್ಮ ಬರಹಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const postsSnap = await getDocs(query(collection(db, "posts"), where("authorId", "==", uid)));
       for (const postDoc of postsSnap.docs) {
         const [cSnap, lSnap] = await Promise.all([
@@ -2805,7 +3224,7 @@ async function renderSettings() {
       }
       await batchDelete(postsSnap.docs.map((d) => d.ref));
       // 3. ಬೇರೆಯವರ ಬರಹಗಳ ಮೇಲಿನ ನಿಮ್ಮ ಕಾಮೆಂಟ್‌ಗಳು (+ ಎಣಿಕೆ ಸರಿಪಡಿಸಿ)
-      progress("ನಿಮ್ಮ ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ನಿಮ್ಮ ಕಾಮೆಂಟ್\u200cಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const myComments = await getDocs(query(collectionGroup(db, "comments"), where("authorId", "==", uid)));
       for (const d of myComments.docs) {
         const postRef = d.ref.parent.parent;
@@ -2813,7 +3232,7 @@ async function renderSettings() {
       }
       await batchDelete(myComments.docs.map((d) => d.ref));
       // 4. ಬೇರೆಯವರ ಬರಹಗಳ ಮೇಲಿನ ನಿಮ್ಮ like ಗಳು (+ ಎಣಿಕೆ ಸರಿಪಡಿಸಿ)
-      progress("ನಿಮ್ಮ like ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ನಿಮ್ಮ like ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const allLikes = await getDocs(collectionGroup(db, "likes"));
       const myLikes = allLikes.docs.filter((d) => d.id === uid);
       for (const d of myLikes) {
@@ -2822,11 +3241,11 @@ async function renderSettings() {
       }
       await batchDelete(myLikes.map((d) => d.ref));
       // 5. ನಿಮ್ಮ ಕಥೆಗಳು
-      progress("ನಿಮ್ಮ ಕಥೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ನಿಮ್ಮ ಕಥೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const myStories = await getDocs(query(collection(db, "stories"), where("authorId", "==", uid)));
       await batchDelete(myStories.docs.map((d) => d.ref));
       // 6. ಸ್ನೇಹಿತರ ಪಟ್ಟಿ (ಎರಡೂ ಕಡೆ)
-      progress("ಸ್ನೇಹಿತರ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ಸ್ನೇಹಿತರ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const myFriends = await getDocs(collection(db, "friends", uid, "list"));
       const friendRefs = [];
       myFriends.docs.forEach((d) => {
@@ -2835,20 +3254,20 @@ async function renderSettings() {
       });
       await batchDelete(friendRefs);
       // 7. ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳು (ಬಂದಿರುವ + ಕಳುಹಿಸಿದ)
-      progress("ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ಸ್ನೇಹಿತರ ವಿನಂತಿಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const incoming = await getDocs(collection(db, "friendRequests", uid, "requests"));
       const allReqs = await getDocs(collectionGroup(db, "requests"));
       const outgoing = allReqs.docs.filter((d) => d.id === uid);
       await batchDelete([...incoming.docs.map((d) => d.ref), ...outgoing.map((d) => d.ref)]);
       // 8. ಅಧಿಸೂಚನೆಗಳು (ಬಂದಿರುವ + ಕಳುಹಿಸಿದ)
-      progress("ಅಧಿಸೂಚನೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ಅಧಿಸೂಚನೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const [toMe, fromMe] = await Promise.all([
         getDocs(query(collection(db, "notifications"), where("to", "==", uid))),
         getDocs(query(collection(db, "notifications"), where("from", "==", uid))),
       ]);
       await batchDelete([...toMe.docs.map((d) => d.ref), ...fromMe.docs.map((d) => d.ref)]);
       // 9. ನಿಮ್ಮ ಚಾಟ್‌ಗಳು + ಅವುಗಳ ಮೆಸೇಜ್‌ಗಳು (ಎದುರಿನವರಿಗೂ ಕಾಣುವುದಿಲ್ಲ)
-      progress("ನಿಮ್ಮ ಚಾಟ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ನಿಮ್ಮ ಚಾಟ್\u200cಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       const myChats = await getDocs(query(collection(db, "chats"), where("participants", "array-contains", uid)));
       for (const chatDoc of myChats.docs) {
         const msgSnap = await getDocs(collection(db, "chats", chatDoc.id, "messages"));
@@ -2856,24 +3275,24 @@ async function renderSettings() {
       }
       await batchDelete(myChats.docs.map((d) => d.ref));
       // 10. ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ + ಪ್ರೊಫೈಲ್
-      progress("ಪ್ರೊಫೈಲ್ ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ಪ್ರೊಫೈಲ್ ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       await deleteDoc(doc(db, "usernames", username));
       await deleteDoc(doc(db, "users", uid));
       // 11. Auth ಖಾತೆ
-      progress("ಖಾತೆ ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      progress(t("ಖಾತೆ ಅಳಿಸಲಾಗುತ್ತಿದೆ..."));
       await deleteUser(auth.currentUser);
-      toast("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ");
+      toast(t("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ"));
       location.hash = "#/login";
     } catch (err) {
       console.error(err);
       if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
-        showErr("ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.");
+        showErr(t("ಪಾಸ್\u200cವರ್ಡ್ ತಪ್ಪಾಗಿದೆ."));
       } else if (err.code === "auth/requires-recent-login") {
-        showErr("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.");
+        showErr(t("ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ."));
       } else if (err.code === "auth/popup-blocked" || err.code === "auth/popup-closed-by-user") {
-        showErr("Popup ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+        showErr(t("Popup ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."));
       } else {
-        showErr(`ಅಳಿಸುವಾಗ ತಪ್ಪಾಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. (${err.code || err.message || ""})`);
+        showErr(`${t("ಅಳಿಸುವಾಗ ತಪ್ಪಾಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. (")}${err.code || err.message || ""})`);
       }
       btn.disabled = false;
     }
@@ -2887,26 +3306,26 @@ async function renderFriends() {
   if (!requireAuth()) return;
   view.innerHTML = `
     <div class="card">
-      <h2>ಸ್ನೇಹಿತರು</h2>
-      <div class="field"><label for="userSearch">ಬಳಕೆದಾರರನ್ನು ಹುಡುಕಿ</label>
-        <input id="userSearch" type="search" placeholder="@ಬಳಕೆದಾರ ಹೆಸರು ಅಥವಾ ಹೆಸರು..." autocomplete="off">
-        <p class="hint">ಬಳಕೆದಾರ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಿ.</p></div>
+      <h2>${t("ಸ್ನೇಹಿತರು")}</h2>
+      <div class="field"><label for="userSearch">${t("ಬಳಕೆದಾರರನ್ನು ಹುಡುಕಿ")}</label>
+        <input id="userSearch" type="search" placeholder="${t("@ಬಳಕೆದಾರ ಹೆಸರು ಅಥವಾ ಹೆಸರು...")}" autocomplete="off">
+        <p class="hint">${t("ಬಳಕೆದಾರ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಿ.")}</p></div>
       <div id="searchResults"></div>
     </div>
     <div class="card">
-      <h3>ಬಂದಿರುವ ವಿನಂತಿಗಳು</h3>
-      <div id="incomingList">${loadingHtml("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")}</div>
+      <h3>${t("ಬಂದಿರುವ ವಿನಂತಿಗಳು")}</h3>
+      <div id="incomingList">${loadingHtml(t("ಲೋಡ್ ಆಗುತ್ತಿದೆ..."))}</div>
     </div>
     <div class="card">
-      <h3>ನನ್ನ ಸ್ನೇಹಿತರು</h3>
-      <div id="friendsList">${loadingHtml("ಲೋಡ್ ಆಗುತ್ತಿದೆ...")}</div>
+      <h3>${t("ನನ್ನ ಸ್ನೇಹಿತರು")}</h3>
+      <div id="friendsList">${loadingHtml(t("ಲೋಡ್ ಆಗುತ್ತಿದೆ..."))}</div>
     </div>`;
 
   $("#userSearch").addEventListener("input", async (e) => {
     const q = e.target.value.trim().toLowerCase();
     const box = $("#searchResults");
     if (q.length < 2) { box.innerHTML = ""; return; }
-    box.innerHTML = `<p class="muted">ಹುಡುಕುತ್ತಿದೆ...</p>`;
+    box.innerHTML = `<p class="muted">${t("ಹುಡುಕುತ್ತಿದೆ...")}</p>`;
     try {
       const byUsername = await getDocs(query(collection(db, "users"), orderBy("username"), startAt(q), endAt(q + ""), limit(10)));
       const byName = await getDocs(query(collection(db, "users"), orderBy("displayName"), startAt(q), endAt(q + ""), limit(10)));
@@ -2919,9 +3338,9 @@ async function renderFriends() {
         <div class="user-row">
           ${avatarHtml(u, 40)}
           <div class="who"><b>${esc(u.displayName)}</b><br><span class="muted small">@${esc(u.username)}${u.penName ? ` • ${esc(u.penName)}` : ""}</span></div>
-          <a class="btn btn-outline btn-sm" href="#/u/${esc(u.username)}">ನೋಡಿ</a>
-        </div>`).join("") : `<p class="muted">ಯಾರೂ ಸಿಗಲಿಲ್ಲ.</p>`;
-    } catch (err) { box.innerHTML = `<p class="muted">ಹುಡುಕಲಾಗಲಿಲ್ಲ.</p>`; }
+          <a class="btn btn-outline btn-sm" href="#/u/${esc(u.username)}">${t("ನೋಡಿ")}</a>
+        </div>`).join("") : `<p class="muted">${t("ಯಾರೂ ಸಿಗಲಿಲ್ಲ.")}</p>`;
+    } catch (err) { box.innerHTML = `<p class="muted">${t("ಹುಡುಕಲಾಗಲಿಲ್ಲ.")}</p>`; }
   });
 
   // ಒಳಬರುವ ವಿನಂತಿಗಳು — orderBy ಇಲ್ಲ (composite index ಬೇಕಾಗುತ್ತದೆ);
@@ -2932,11 +3351,11 @@ async function renderFriends() {
       .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     $("#incomingList").innerHTML = reqs.length ? reqs.map((r) => `
       <div class="request-row">
-        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((r.fromName || "ಕ")[0])}</span>
+        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((r.fromName || t("ಕ"))[0])}</span>
         <div class="who"><b>${esc(r.fromName)}</b><br><span class="muted small">@${esc(r.fromUsername || "")}</span></div>
-        <button class="btn btn-sm" data-accept="${esc(r.id)}">ಸ್ವೀಕರಿಸಿ</button>
-        <button class="btn btn-ghost btn-sm" data-reject="${esc(r.id)}">ತಿರಸ್ಕರಿಸಿ</button>
-      </div>`).join("") : `<p class="muted">ಯಾವ ವಿನಂತಿಯೂ ಇಲ್ಲ.</p>`;
+        <button class="btn btn-sm" data-accept="${esc(r.id)}">${t("ಸ್ವೀಕರಿಸಿ")}</button>
+        <button class="btn btn-ghost btn-sm" data-reject="${esc(r.id)}">${t("ತಿರಸ್ಕರಿಸಿ")}</button>
+      </div>`).join("") : `<p class="muted">${t("ಯಾವ ವಿನಂತಿಯೂ ಇಲ್ಲ.")}</p>`;
     $("#incomingList").querySelectorAll("[data-accept]").forEach((b) => {
       b.onclick = async () => {
         const r = reqs.find((x) => x.id === b.dataset.accept);
@@ -2946,11 +3365,11 @@ async function renderFriends() {
     $("#incomingList").querySelectorAll("[data-reject]").forEach((b) => {
       b.onclick = async () => {
         await deleteDoc(doc(db, "friendRequests", state.user.uid, "requests", b.dataset.reject));
-        toast("ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ");
+        toast(t("ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ"));
         route();
       };
     });
-  } catch (e) { $("#incomingList").innerHTML = `<p class="muted">ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`; }
+  } catch (e) { $("#incomingList").innerHTML = `<p class="muted">${t("ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`; }
 
   // ಸ್ನೇಹಿತರ ಪಟ್ಟಿ
   try {
@@ -2958,24 +3377,24 @@ async function renderFriends() {
     const list = qs.docs.map((d) => ({ uid: d.id, ...d.data() }));
     $("#friendsList").innerHTML = list.length ? list.map((f) => `
       <div class="friend-row">
-        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((f.friendName || "ಕ")[0])}</span>
+        <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((f.friendName || t("ಕ"))[0])}</span>
         <div class="who"><b>${esc(f.friendName)}</b>${badgeHtml(f.friendUsername, 15)}<br><span class="muted small">@${esc(f.friendUsername || "")}</span></div>
-        <a class="btn btn-outline btn-sm" href="#/u/${esc(f.friendUsername || "")}">ನೋಡಿ</a>
-        <button class="btn btn-ghost btn-sm" data-remove="${esc(f.uid)}">ತೆಗೆಯಿರಿ</button>
-      </div>`).join("") : `<p class="muted">ಇನ್ನೂ ಸ್ನೇಹಿತರಿಲ್ಲ. ಮೇಲಿನ ಹುಡುಕಾಟದಿಂದ ಸ್ನೇಹಿತರಾಗಿ!</p>`;
+        <a class="btn btn-outline btn-sm" href="#/u/${esc(f.friendUsername || "")}">${t("ನೋಡಿ")}</a>
+        <button class="btn btn-ghost btn-sm" data-remove="${esc(f.uid)}">${t("ತೆಗೆಯಿರಿ")}</button>
+      </div>`).join("") : `<p class="muted">${t("ಇನ್ನೂ ಸ್ನೇಹಿತರಿಲ್ಲ. ಮೇಲಿನ ಹುಡುಕಾಟದಿಂದ ಸ್ನೇಹಿತರಾಗಿ!")}</p>`;
     $("#friendsList").querySelectorAll("[data-remove]").forEach((b) => {
       b.onclick = async () => {
-        if (!confirm("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?")) return;
+        if (!confirm(t("ಈ ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಬೇಕೇ?"))) return;
         const batch = writeBatch(db);
         batch.delete(doc(db, "friends", state.user.uid, "list", b.dataset.remove));
         batch.delete(doc(db, "friends", b.dataset.remove, "list", state.user.uid));
         await batch.commit();
         state.friends.delete(b.dataset.remove);
-        toast("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ");
+        toast(t("ಸ್ನೇಹಿತರನ್ನು ತೆಗೆಯಲಾಗಿದೆ"));
         route();
       };
     });
-  } catch (e) { $("#friendsList").innerHTML = `<p class="muted">ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`; }
+  } catch (e) { $("#friendsList").innerHTML = `<p class="muted">${t("ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.")}</p>`; }
 }
 
 // ============================================================
@@ -2985,7 +3404,7 @@ window.__koshaBooted = true; // index.html ನ fallback ಸ್ಕ್ರಿಪ್
 if (!isFirebaseConfigured) {
   const banner = $("#setupBanner");
   banner.hidden = false;
-  banner.innerHTML = `ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.`;
+  banner.innerHTML = `${t("ಕೋಶ setup ಬಾಕಿ ಇದೆ — Firebase ಸಂರಚನೆ ಹಾಕಿದ ನಂತರ ಈ ತಾಣ live ಆಗುತ್ತದೆ. ವಿವರಗಳಿಗೆ README.md ನೋಡಿ.")}`;
   renderTopActions();
   route();
 } else {
