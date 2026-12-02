@@ -411,14 +411,7 @@ body.login-screen #setupBanner { display: none; }
   font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
   font-size: 48px; font-weight: 700; line-height: 1.5; text-align: center;
   padding: 6px 0 4px;
-  background: linear-gradient(110deg, #0F4C4C 35%, #C08A3E 50%, #0F4C4C 65%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: logoShimmer 5s ease-in-out infinite alternate;
-}
-@keyframes logoShimmer {
-  from { background-position: 110% 0; }
-  to { background-position: -10% 0; }
+  color: #0F4C4C;
 }
 .login-tagline { text-align: center; font-family: "Noto Serif Kannada", "Tiro Kannada", serif; font-size: 21px; font-weight: 700; color: var(--teal-dark); margin: 8px 0 0; letter-spacing: .5px; }
 .login-subtitle { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 4px 0 0; }
@@ -471,7 +464,7 @@ body.login-screen #setupBanner { display: none; }
 
 /* ---------- Reduced motion — ಅನಿಮೇಷನ್ ಬೇಡ ಎನ್ನುವವರಿಗೆ ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .login-blob, .login-logo, .btn-shimmer::after, .boot-logo { animation: none !important; }
+  .login-blob, .btn-shimmer::after, .boot-logo { animation: none !important; }
   .login-anim { opacity: 1; animation: none; }
   .story-progress .seg.active i { animation: none; }
 }
