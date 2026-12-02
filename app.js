@@ -1103,10 +1103,6 @@ async function renderFeed() {
   if (!isFirebaseConfigured) { renderLanding(); return; }
   view.innerHTML = `
     <div class="stories-bar" id="storiesBar"></div>
-    <div class="chips" id="chips">
-      ${["all", "kavana", "kathe", "lekhana", "photo"].map((c) =>
-        `<button class="chip ${state.feedCategory === c ? "active" : ""}" data-cat="${c}">${c === "all" ? "ಎಲ್ಲಾ" : CATEGORIES[c]}</button>`).join("")}
-    </div>
     <div class="sort-toggle">
       <button class="sort-btn ${state.feedSort === "foryou" ? "active" : ""}" data-sort="foryou">ನಿಮಗಾಗಿ</button>
       <button class="sort-btn ${state.feedSort === "latest" ? "active" : ""}" data-sort="latest">ಇತ್ತೀಚಿನ</button>
@@ -1115,13 +1111,6 @@ async function renderFeed() {
     <div id="feedList">${skeletonHtml(3)}</div>`;
   $("#feedSearch").addEventListener("input", (e) => {
     state.feedSearch = e.target.value;
-    renderFeedList();
-  });
-  $("#chips").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-cat]");
-    if (!b) return;
-    state.feedCategory = b.dataset.cat;
-    document.querySelectorAll("#chips .chip").forEach((c) => c.classList.toggle("active", c === b));
     renderFeedList();
   });
   document.querySelectorAll("[data-sort]").forEach((b) => {
