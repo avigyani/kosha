@@ -139,10 +139,14 @@ function badgeFor(username) {
 function badgeHtml(username, size = 16) {
   const kind = badgeFor(username);
   if (!kind) return "";
-  const fill = kind === "official" ? "#FACC15" : "#1877F2";
-  const check = kind === "official" ? "#000000" : "#FFFFFF";
   const title = kind === "official" ? "Kosha Official" : "Verified";
-  return `<span class="v-badge v-${kind}" title="${title}"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-label="${title}"><circle cx="12" cy="12" r="11" fill="${fill}"/><path d="M6.5 12.5l3.5 3.5L17.5 8.5" fill="none" stroke="${check}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+  // FB ತರಹ 3D: ಮೇಲಿಂದ ಬೆಳಕು, ಕೆಳಗೆ ಗಾಢ — gradient + highlight + ನೆರಳು.
+  const gradId = kind === "official" ? "vBadgeGold" : "vBadgeBlue";
+  const c1 = kind === "official" ? "#FEF08A" : "#93C5FD";
+  const c2 = kind === "official" ? "#FACC15" : "#1877F2";
+  const c3 = kind === "official" ? "#CA8A04" : "#0B5ED7";
+  const check = kind === "official" ? "#111111" : "#FFFFFF";
+  return `<span class="v-badge v-${kind}" title="${title}"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-label="${title}"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#${gradId})" stroke="rgba(0,0,0,.18)" stroke-width=".8"/><ellipse cx="12" cy="7.2" rx="7" ry="3.6" fill="#FFFFFF" opacity=".38"/><path d="M6.5 12.5l3.5 3.5L17.5 8.5" fill="none" stroke="${check}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 }
 
 // ---------- ಕಾಯ್ದಿರಿಸಿದ ಬಳಕೆದಾರ ಹೆಸರುಗಳು ----------
@@ -362,14 +366,14 @@ async function route() {
     if (m) {
       setActiveNav(r.nav);
       setPageClass(r.page);
-      try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
-      // ಪ್ರತಿ route ಬದಲಾವಣೆಗೂ ಸಣ್ಣ slide (smooth feel).
+      // Slide ಕೂಡಲೇ ಶುರು — data ಬರುವವರೆಗೆ ಕಾಯದೆ skeleton ಜೊತೆಗೆ slide ಆಗುತ್ತದೆ (FB feel).
       // Swipe ನಿಂದ ಬಂದರೆ ದಿಕ್ಕಿಗೆ ತಕ್ಕಂತೆ: ಮುಂದಿನ tab ಬಲದಿಂದ, ಹಿಂದಿನ tab ಎಡದಿಂದ.
       view.classList.remove("view-in", "view-in-prev");
       void view.offsetWidth;
       view.classList.add(swipeDir === "prev" ? "view-in-prev" : "view-in");
       swipeDir = null;
-      window.scrollTo({ top: 0 });
+      try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
+      window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
   }
@@ -544,7 +548,7 @@ function initSwipeNav() {
     const dy = e.changedTouches[0].clientY - swipeStart.y;
     const dt = Date.now() - swipeStart.t;
     swipeStart = null;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 900) return;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 900) return;
     const i = swipeTabIndex();
     if (i === -1) return;
     const next = dx < 0 ? i + 1 : i - 1; // ಎಡಕ್ಕೆ = ಮುಂದಿನ tab
