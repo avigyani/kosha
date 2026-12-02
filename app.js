@@ -8,7 +8,7 @@ import { cloudinaryConfig, isCloudinaryConfigured } from "./cloudinary-config.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut, onAuthStateChanged,
+  createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail,
   setPersistence, browserLocalPersistence, updatePassword,
   EmailAuthProvider, reauthenticateWithCredential,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -49,6 +49,7 @@ function authErrorText(e) {
     "auth/email-already-in-use": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.",
     "auth/weak-password": "ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.",
     "auth/invalid-email": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಹಾಕಿ.",
+    "auth/user-not-found": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಖಾತೆ ಇಲ್ಲ.",
     "auth/popup-closed-by-user": "Google ಲಾಗಿನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
     "auth/popup-blocked": "Popup block ಆಗಿದೆ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "auth/unauthorized-domain": "ಈ domain ಗೆ Google login ಅನುಮತಿ ಇಲ್ಲ — Firebase Authorized domains ನಲ್ಲಿ ಈ site ನ domain add ಮಾಡಿ.",
@@ -425,6 +426,7 @@ function renderLogin() {
             <input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು"></div>
           <p class="error" id="authError" hidden></p>
           <button class="btn btn-shimmer btn-block" type="submit" id="emailSubmit">ಲಾಗಿನ್</button>
+          <p class="center mt" id="forgotPwRow"><button type="button" class="read-more" id="forgotPw">ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?</button></p>
           <p class="center mt"><button type="button" class="read-more" id="toggleMode">ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ</button></p>
         </form>
         <p class="login-about login-anim a5"><a href="#/about">ಕೋಶದ ಬಗ್ಗೆ</a></p>
@@ -437,6 +439,16 @@ function renderLogin() {
     $("#emailSubmit").textContent = mode === "login" ? "ಲಾಗಿನ್" : "ಖಾತೆ ರಚಿಸಿ";
     $("#toggleMode").textContent = mode === "login" ? "ಹೊಸ ಖಾತೆ ಬೇಕೇ? ಖಾತೆ ರಚಿಸಿ" : "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಲಾಗಿನ್ ಮಾಡಿ";
     $("#password").autocomplete = mode === "login" ? "current-password" : "new-password";
+    $("#forgotPwRow").hidden = mode !== "login";
+  };
+  // ಪಾಸ್‌ವರ್ಡ್ ಮರೆತರೆ — ಇಮೇಲ್‌ಗೆ reset link ಕಳುಹಿಸುತ್ತದೆ.
+  $("#forgotPw").onclick = async () => {
+    const email = $("#email").value.trim();
+    if (!email) { showAuthError({ code: "auth/invalid-email" }); return; }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast("ಪಾಸ್‌ವರ್ಡ್ reset link ನಿಮ್ಮ ಇಮೇಲ್‌ಗೆ ಕಳುಹಿಸಿದೆ.");
+    } catch (e) { showAuthError(e); }
   };
   $("#googleBtn").onclick = async () => {
     try {
