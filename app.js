@@ -298,6 +298,12 @@ const I18N_EN = {
   "ಬರಹ ಅಥವಾ ಫೋಟೋ ಹಾಕಿ": "Add text or a photo",
   "ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ": "Story published",
   "ಕಥೆ ಪ್ರಕಟಿಸಲಾಗಲಿಲ್ಲ.": "Could not publish the story.",
+  "ಈ story ಅಳಿಸಬೇಕೇ?": "Delete this story?",
+  "Story ಅಳಿಸಲಾಗಿದೆ": "Story deleted",
+  "ವಿಡಿಯೋ ಅಥವಾ ಫೋಟೋ (ಐಚ್ಛಿಕ)": "Video or photo (optional)",
+  "ಲಿಂಕ್ (ಐಚ್ಛಿಕ)": "Link (optional)",
+  "ಲಿಂಕ್ ತೆರೆಯಿರಿ": "Open link",
+  "ಬರಹ, ಫೋಟೋ, ವಿಡಿಯೋ ಅಥವಾ ಲಿಂಕ್ ಹಾಕಿ": "Add text, a photo, a video or a link",
   "ಮುಚ್ಚಿ": "Close",
   "← ಹಿಂದಿನದು": "← Previous",
   "ಮುಂದಿನದು →": "Next →",
@@ -2371,8 +2377,13 @@ function openStoryComposer() {
         <form id="storyForm">
           <div class="field"><label for="storyText">${t("ಬರಹ (ಐಚ್ಛಿಕ)")}</label>
             <textarea id="storyText" maxlength="500" style="min-height:90px" placeholder="${t("ಒಂದು ಸಾಲು, ಒಂದು ಭಾವ...")}"></textarea></div>
-          <div class="field"><label for="storyPhoto">${t("ಫೋಟೋ (ಐಚ್ಛಿಕ)")}</label>
-            <input id="storyPhoto" type="file" accept="image/*"></div>
+          <div class="field"><label for="storyMedia">${t("ವಿಡಿಯೋ ಅಥವಾ ಫೋಟೋ (ಐಚ್ಛಿಕ)")}</label>
+            <input id="storyMedia" type="file" accept="image/*,video/*">
+            <img id="storyPhotoPreview" class="story-preview" hidden alt="">
+            <video id="storyVideoPreview" class="post-media" controls hidden playsinline></video>
+            <p class="error" id="storyMediaError" hidden></p></div>
+          <div class="field"><label for="storyLink">${t("ಲಿಂಕ್ (ಐಚ್ಛಿಕ)")}</label>
+            <input id="storyLink" type="url" maxlength="500" placeholder="https://..."></div>
           <div class="row">
             <button class="btn" type="submit" id="storySubmit">${t("ಪ್ರಕಟಿಸಿ")}</button>
             <button class="btn btn-ghost" type="button" id="storyCancel">${t("ರದ್ದು")}</button>
@@ -2382,20 +2393,71 @@ function openStoryComposer() {
     </div>`;
   $("#storyCancel").onclick = () => { root.innerHTML = ""; };
   $("#storyBackdrop").addEventListener("click", (e) => { if (e.target.id === "storyBackdrop") root.innerHTML = ""; });
+  // ಮಾಧ್ಯಮ ಆಯ್ಕೆ ಮಾಡಿದ ಕೂಡಲೇ ಪೂರ್ವವೀಕ್ಷಣೆ ತೋರಿಸಿ (ಫೋಟೋಗೆ img, ವಿಡಿಯೋಗೆ video).
+  $("#storyMedia").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    const imgPrev = $("#storyPhotoPreview");
+    const vidPrev = $("#storyVideoPreview");
+    const errEl = $("#storyMediaError");
+    errEl.hidden = true;
+    if (imgPrev.src) URL.revokeObjectURL(imgPrev.src);
+    if (vidPrev.src) URL.revokeObjectURL(vidPrev.src);
+    imgPrev.hidden = true;
+    vidPrev.hidden = true;
+    if (!f) return;
+    if ((f.type || "").startsWith("video/")) {
+      if ((f.size || 0) > 50 * 1024 * 1024) {
+        errEl.textContent = t("ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.");
+        errEl.hidden = false;
+        e.target.value = "";
+        return;
+      }
+      vidPrev.src = URL.createObjectURL(f);
+      vidPrev.hidden = false;
+    } else {
+      imgPrev.src = URL.createObjectURL(f);
+      imgPrev.hidden = false;
+    }
+  });
   $("#storyForm").onsubmit = async (e) => {
     e.preventDefault();
     const text = $("#storyText").value.trim();
-    const file = $("#storyPhoto").files[0];
-    if (!text && !file) { toast(t("ಬರಹ ಅಥವಾ ಫೋಟೋ ಹಾಕಿ")); return; }
+    const file = $("#storyMedia").files[0];
+    const link = $("#storyLink").value.trim();
+    if (!text && !file && !link) { toast(t("ಬರಹ, ಫೋಟೋ, ವಿಡಿಯೋ ಅಥವಾ ಲಿಂಕ್ ಹಾಕಿ")); return; }
     const btn = $("#storySubmit");
     btn.disabled = true;
     try {
       let photoURL = "";
+      let videoURL = "";
       if (file) {
         try {
-          const blob = await processImage(file, 1080);
-          photoURL = await uploadImage(blob, "kosha/stories");
-        } catch (err) { handleUploadError(err); }
+          if ((file.type || "").startsWith("video/")) {
+            videoURL = await uploadVideo(file, "kosha/stories");
+          } else {
+            const blob = await processImage(file, 1080);
+            photoURL = await uploadImage(blob, "kosha/stories");
+          }
+        } catch (err) {
+          // ಮಾಧ್ಯಮ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾದರೆ ಉಳಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ — ಮಾಧ್ಯಮ
+          // ಇಲ್ಲದೆ "ಪ್ರಕಟಿಸಲಾಗಿದೆ" ಎಂದು ತೋರಿಸುವುದು ತಪ್ಪು (silent failure).
+          console.error(err);
+          const msg = err && err.message === "video-too-big"
+            ? t("ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.")
+            : err && err.message === "unsupported-format"
+              ? t("ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ")
+              : err && err.message === "image-read-failed"
+                ? t("ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ")
+                : err && err.message === "cloudinary-not-configured"
+                  ? t("ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು")
+                  : t("ಫೈಲ್ upload ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+          const errEl = $("#storyMediaError");
+          errEl.textContent = msg;
+          errEl.hidden = false;
+          toast(msg);
+          btn.disabled = false;
+          return;
+        }
       }
       const now = Date.now();
       await addDoc(collection(db, "stories"), {
@@ -2404,6 +2466,8 @@ function openStoryComposer() {
         authorPhoto: state.profile.photoURL || "",
         text,
         photoURL,
+        videoURL,
+        link,
         createdAt: serverTimestamp(),
         expiresAt: Timestamp.fromDate(new Date(now + 24 * 60 * 60 * 1000)),
       });
@@ -2425,20 +2489,25 @@ function openStoryViewer(startIndex) {
     const s = list[idx];
     clearTimeout(storyTimer);
     document.body.classList.add("page-stories");
+    const isMine = state.user && s.authorId === state.user.uid;
+    const hasVideo = !!s.videoURL;
     root.innerHTML = `
       <div class="modal-backdrop" style="padding:0">
         <div class="story-viewer">
           <div class="story-progress">
-            ${list.map((_, i) => `<span class="seg ${i < idx ? "done" : i === idx ? "active" : ""}"><i></i></span>`).join("")}
+            ${list.map((_, i) => `<span class="seg ${i < idx ? "done" : i === idx ? "active" : ""}${i === idx && hasVideo ? " slow" : ""}"><i></i></span>`).join("")}
           </div>
           <div class="story-head">
             ${avatarHtml({ displayName: s.authorName, photoURL: s.authorPhoto }, 36)}
             <div><b>${esc(s.authorName)}</b><br><span class="small" style="opacity:.8">${timeAgo(s.createdAt)}</span></div>
           </div>
           <button class="story-close" id="storyClose" aria-label="${t("ಮುಚ್ಚಿ")}">✕</button>
+          ${isMine ? `<button class="story-delete" id="storyDelete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : ""}
           <div class="story-body">
+            ${s.videoURL ? `<video id="storyVideo" class="story-video" src="${esc(s.videoURL)}" controls preload="metadata" playsinline autoplay muted></video>` : ""}
             ${s.photoURL ? `<img src="${esc(s.photoURL)}" alt="">` : ""}
             ${s.text ? `<div class="story-text">${esc(s.text)}</div>` : ""}
+            ${s.link ? `<a class="story-link-btn" href="${esc(linkUrl("website", s.link))}" target="_blank" rel="noopener">${t("ಲಿಂಕ್ ತೆರೆಯಿರಿ")} ↗</a>` : ""}
           </div>
           <div class="story-foot">
             <button id="storyPrev">${t("← ಹಿಂದಿನದು")}</button>
@@ -2447,9 +2516,29 @@ function openStoryViewer(startIndex) {
         </div>
       </div>`;
     $("#storyClose").onclick = close;
+    const delBtn = $("#storyDelete");
+    if (delBtn) delBtn.onclick = async () => {
+      if (!confirm(t("ಈ story ಅಳಿಸಬೇಕೇ?"))) return;
+      try {
+        await deleteDoc(doc(db, "stories", s.id));
+        state.stories = state.stories.filter((x) => x.id !== s.id);
+        toast(t("Story ಅಳಿಸಲಾಗಿದೆ"));
+        close();
+        renderStoriesBar();
+      } catch (e) { toast(t("ಅಳಿಸಲಾಗಲಿಲ್ಲ.")); }
+    };
     $("#storyPrev").onclick = () => { idx = idx > 0 ? idx - 1 : list.length - 1; show(); };
     $("#storyNext").onclick = () => { idx + 1 < list.length ? (idx++, show()) : close(); };
-    storyTimer = setTimeout(() => { idx + 1 < list.length ? (idx++, show()) : close(); }, 6000);
+    const advance = () => { idx + 1 < list.length ? (idx++, show()) : close(); };
+    if (hasVideo) {
+      // ವಿಡಿಯೋ ಮುಗಿದಾಗ ಮುಂದಕ್ಕೆ (loop ಇರುವುದರಿಂದ ended ಬರದಿರಬಹುದು);
+      // 15 ಸೆಕೆಂಡ್‌ಗಿಂತ ಉದ್ದವಾದ ವಿಡಿಯೋಗೆ fallback timer.
+      storyTimer = setTimeout(advance, 15000);
+      const vid = $("#storyVideo");
+      if (vid) vid.addEventListener("ended", () => { clearTimeout(storyTimer); advance(); }, { once: true });
+    } else {
+      storyTimer = setTimeout(advance, 6000);
+    }
   }
   function close() { clearTimeout(storyTimer); document.body.classList.remove("page-stories"); root.innerHTML = ""; }
   show();
