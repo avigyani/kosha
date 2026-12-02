@@ -21,7 +21,8 @@ rules_version = '2';
 //  • ಚಾಟ್‌ಗಳು (ಇನ್‌ಬಾಕ್ಸ್): ಇಬ್ಬರು ಭಾಗವಹಿಸುವವರು ಮಾತ್ರ ಓದಬಹುದು/
 //    ಬರೆಯಬಹುದು; ಮೆಸೇಜ್ ಕಳುಹಿಸುವವರು ತಾವೇ ಆಗಿರಬೇಕು.
 //  • ಖಾತೆ ಅಳಿಸುವಾಗ ಮಾಲೀಕರು ತಮ್ಮ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬಹುದು.
-//  • ಕಥೆಗಳು (stories): ಎಲ್ಲರೂ ಓದಬಹುದು; ತಮ್ಮದೇ ಕಥೆಯನ್ನು
+//  • ಕಥೆಗಳು (stories): ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ — ಲಾಗಿನ್ ಮಾಡಿದವರಷ್ಟೇ ಓದಬಹುದು,
+//    ಆ್ಯಪ್‌ನಲ್ಲಿ ತಮ್ಮದೇ + ಸ್ನೇಹಿತರ ಕಥೆಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ.
 //    ರಚಿಸಬಹುದು/ಅಳಿಸಬಹುದು. (24 ಗಂಟೆ ಅವಧಿ ಮುಗಿದ ಕಥೆಗಳನ್ನು
 //    ಆ್ಯಪ್‌ನಲ್ಲೇ ತೋರಿಸುವುದಿಲ್ಲ.)
 service cloud.firestore {
@@ -46,8 +47,15 @@ service cloud.firestore {
     }
 
     // ---- ಬಳಕೆದಾರರ ಪ್ರೊಫೈಲ್‌ಗಳು ----
+    // get (ಒಂದು ಪ್ರೊಫೈಲ್ ತೆರೆಯುವುದು): ಮಾಲೀಕರು / ಸಾರ್ವಜನಿಕ / ಸ್ನೇಹಿತರು.
+    // list (ಹುಡುಕಾಟ): ಲಾಗಿನ್ ಆದವರು ಹುಡುಕಬಹುದು — ಹುಡುಕಾಟದ ಫಲಿತಾಂಶದಲ್ಲಿ
+    // ಹೆಸರು + ಬಳಕೆದಾರ ಹೆಸರು ಮಾತ್ರ ಕಾಣುತ್ತದೆ; ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ ಇರುವ
+    // ಪ್ರೊಫೈಲ್‌ನ ವಿವರಗಳು (bio/ಬರಹಗಳು) get ನಿಯಮದಿಂದಲೇ ರಕ್ಷಿತ.
+    // (get() / exists() ಇರುವ ನಿಯಮದಿಂದ list query ನಡೆಯುವುದಿಲ್ಲ —
+    // ಅದಕ್ಕೇ get ಮತ್ತು list ಅನ್ನು ಬೇರೆ ಮಾಡಲಾಗಿದೆ.)
     match /users/{userId} {
-      allow read: if isOwner(userId) || canSeeProfile(userId);
+      allow get: if isOwner(userId) || canSeeProfile(userId);
+      allow list: if isSignedIn();
       allow create, update: if isOwner(userId);
       // ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುವಾಗ ಮಾಲೀಕರು ತಮ್ಮ ಪ್ರೊಫೈಲ್ ಅಳಿಸಬಹುದು.
       allow delete: if isOwner(userId);
@@ -114,9 +122,9 @@ service cloud.firestore {
       allow create, delete: if isOwner(uid) || isOwner(friendUid);
     }
 
-    // ---- ಕಥೆಗಳು (24 ಗಂಟೆ) ----
+    // ---- ಕಥೆಗಳು (24 ಗಂಟೆ) — ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ (ಲಾಗಿನ್ ಅಗತ್ಯ) ----
     match /stories/{storyId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.authorId == request.auth.uid;
       allow delete: if isSignedIn()

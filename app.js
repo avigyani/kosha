@@ -36,8 +36,11 @@ const state = {
   feedPosts: [],
   feedCategory: "all",
   feedSearch: "",
+  feedSort: "foryou", // "foryou" (algorithm) | "latest"
   stories: [],
   likedPostIds: new Set(),
+  suggestedFriends: [], // feed ನಲ್ಲಿ ತೋರಿಸುವ ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು
+  sentRequests: new Set(), // ಈ session ನಲ್ಲಿ ವಿನಂತಿ ಕಳುಹಿಸಿದ uid ಗಳು
 };
 
 // Google redirect login ನಿಂದ ವಾಪಸ್ ಬಂದಾಗಿನ error (ಇದ್ದರೆ) — login ಪರದೆ ತೋರಿಸುತ್ತದೆ.
@@ -991,7 +994,9 @@ async function loadStories() {
     .filter((s) => {
       const exp = s.expiresAt?.toDate ? s.expiresAt.toDate().getTime() : 0;
       return exp > now;
-    });
+    })
+    // ಕಥೆಗಳು ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ: ತಮ್ಮದೇ ಕಥೆ + ಸ್ನೇಹಿತರ ಕಥೆಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ.
+    .filter((s) => state.user && (s.authorId === state.user.uid || isFriend(s.authorId)));
 }
 
 function filteredPosts() {
@@ -1005,7 +1010,62 @@ function filteredPosts() {
       (p.authorUsername || "").toLowerCase().includes(q) ||
       (p.authorName || "").toLowerCase().includes(q));
   }
+  // Algorithm ("ನಿಮಗಾಗಿ"): ಹುಡುಕುವಾಗ ಬೇಡ — ಉಳಿದಾಗ rank ಮಾಡಿ.
+  if (state.feedSort === "foryou" && !q) list = rankPosts(list);
   return list;
+}
+
+// Feed algorithm (FB ತರಹ): ಹೊಸತನ + ಜನಪ್ರಿಯತೆ (like/comment/share) + ಸ್ನೇಹಿತರ ಬರಹ ಮೊದಲು.
+function rankScore(p) {
+  const ts = p.createdAt?.toDate ? p.createdAt.toDate().getTime() : 0;
+  const ageH = Math.max(0, (Date.now() - ts) / 3600000);
+  const fresh = ageH < 6 ? 30 : ageH < 24 ? 20 : ageH < 72 ? 10 : 0;
+  const engage = Math.min(30, (p.likesCount || 0) * 2 + (p.commentsCount || 0) * 3 + (p.sharesCount || 0) * 2);
+  const friend = state.user && p.authorId === state.user.uid ? 5 : isFriend(p.authorId) ? 25 : 0;
+  return fresh + engage + friend;
+}
+function rankPosts(list) {
+  const ts = (p) => (p.createdAt?.toDate ? p.createdAt.toDate().getTime() : 0);
+  return [...list].sort((a, b) => rankScore(b) - rankScore(a) || (ts(b) - ts(a)));
+}
+
+// Post ಪುಟದ ಕೆಳಗೆ "ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು" + "ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್‌ಗಳು".
+// ಅದೇ ವರ್ಗ + ಶೀರ್ಷಿಕೆ/ಬರಹದಲ್ಲಿ ಹೊಂದುವ ಪದಗಳು = ಹೆಚ್ಚು ಸಂಬಂಧ.
+const RELATED_STOP = new Set(["ಮತ್ತು", "ಅದು", "ಇದು", "ಒಂದು", "ಅವರು", "ಇವರು", "ನಾನು", "ನೀನು", "ಅವನು", "ಅವಳು", "ನಾವು", "ನೀವು", "ಎಂದು", "ಆದರೆ", "ಮೇಲೆ", "ಕೆಳಗೆ", "ಇಲ್ಲಿ", "ಅಲ್ಲಿ", "ಅದರ", "ಇದರ", "ನನ್ನ", "ನಿನ್ನ", "ಅವರ", "ಎಲ್ಲಾ", "ಬಗ್ಗೆ", "ಹಾಗೆ", "ಹೀಗೆ", "the", "and", "with", "from", "that", "this", "for", "are", "was", "have", "has", "you", "your"]);
+function relatedWords(text) {
+  return (text || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !RELATED_STOP.has(w));
+}
+function relatedFor(post) {
+  const titleWords = new Set(relatedWords(post.title));
+  const bodyWords = new Set(relatedWords(post.content));
+  const ts = (p) => (p.createdAt?.toDate ? p.createdAt.toDate().getTime() : 0);
+  const scored = state.feedPosts
+    .filter((p) => p.id !== post.id)
+    .map((p) => {
+      let s = 0;
+      if (p.category === post.category) s += 3;
+      relatedWords(p.title).forEach((w) => { if (titleWords.has(w)) s += 2; else if (bodyWords.has(w)) s += 1; });
+      relatedWords(p.content).forEach((w) => { if (titleWords.has(w)) s += 1; });
+      return { p, s };
+    })
+    .sort((a, b) => b.s - a.s || (ts(b.p) - ts(a.p)));
+  const pick = (isPhoto, n) => {
+    const out = scored.filter((x) => (x.p.category === "photo") === isPhoto && x.s > 0).slice(0, n).map((x) => x.p);
+    if (out.length < n) {
+      const have = new Set(out.map((p) => p.id));
+      const fill = scored.filter((x) => (x.p.category === "photo") === isPhoto && !have.has(x.p.id))
+        .sort((a, b) => ts(b.p) - ts(a.p)).slice(0, n - out.length).map((x) => x.p);
+      out.push(...fill);
+    }
+    return out;
+  };
+  return { articles: pick(false, 3), posters: pick(true, 4) };
+}
+function relatedRowHtml(p) {
+  return `<a class="related-row" href="#/post/${esc(p.id)}">
+    <span class="related-row-main"><b>${esc(p.title)}</b><span class="uname">${esc(p.authorName || "")} • @${esc(p.authorUsername || "")}</span></span>
+    <span class="cat-badge">${esc(CATEGORIES[p.category] || p.category || "")}</span>
+  </a>`;
 }
 
 function postCardHtml(p) {
@@ -1047,6 +1107,10 @@ async function renderFeed() {
       ${["all", "kavana", "kathe", "lekhana", "photo"].map((c) =>
         `<button class="chip ${state.feedCategory === c ? "active" : ""}" data-cat="${c}">${c === "all" ? "ಎಲ್ಲಾ" : CATEGORIES[c]}</button>`).join("")}
     </div>
+    <div class="sort-toggle">
+      <button class="sort-btn ${state.feedSort === "foryou" ? "active" : ""}" data-sort="foryou">ನಿಮಗಾಗಿ</button>
+      <button class="sort-btn ${state.feedSort === "latest" ? "active" : ""}" data-sort="latest">ಇತ್ತೀಚಿನ</button>
+    </div>
     <input class="search-box" id="feedSearch" type="search" placeholder="ಶೀರ್ಷಿಕೆ, ಬರಹ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರಿನಿಂದ ಹುಡುಕಿ..." value="${esc(state.feedSearch)}">
     <div id="feedList">${skeletonHtml(3)}</div>`;
   $("#feedSearch").addEventListener("input", (e) => {
@@ -1060,9 +1124,16 @@ async function renderFeed() {
     document.querySelectorAll("#chips .chip").forEach((c) => c.classList.toggle("active", c === b));
     renderFeedList();
   });
+  document.querySelectorAll("[data-sort]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.feedSort = b.dataset.sort;
+      document.querySelectorAll("[data-sort]").forEach((x) => x.classList.toggle("active", x === b));
+      renderFeedList();
+    });
+  });
   $("#feedList").addEventListener("click", onFeedClick);
   let feedError = false;
-  await Promise.all([loadStories().catch(() => {}), loadFeedPosts().catch((e) => {
+  await Promise.all([loadStories().catch(() => {}), loadSuggestedFriends().catch(() => {}), loadFeedPosts().catch((e) => {
     console.error(e);
     feedError = true;
     $("#feedList").innerHTML = `<div class="card center">ಬರಹಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.<br><span class="muted small">Firestore rules ಪ್ರಕಟಿಸಲಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.</span></div>`;
@@ -1097,15 +1168,61 @@ function renderFeedList() {
   const list = $("#feedList");
   if (!list) return;
   const posts = filteredPosts();
+  const suggest = suggestedFriendsHtml();
   if (!posts.length) {
-    list.innerHTML = `<div class="card empty">ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.<br>${state.user ? '<a class="btn mt" href="#/create" style="display:inline-block;margin-top:10px">ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ</a>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ</a>'}</div>`;
+    list.innerHTML = `<div class="card empty">ಇನ್ನೂ ಯಾವ ಬರಹವೂ ಇಲ್ಲ.<br>${state.user ? '<a class="btn mt" href="#/create" style="display:inline-block;margin-top:10px">ಮೊದಲ ಬರಹ ಬರೆಯಿರಿ</a>' : '<a class="btn mt" href="#/login" style="display:inline-block;margin-top:10px">ಲಾಗಿನ್ ಮಾಡಿ ಬರೆಯಿರಿ</a>'}</div>` + suggest;
     return;
   }
-  list.innerHTML = posts.map(postCardHtml).join("");
+  const cards = posts.map(postCardHtml);
+  // ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು — FB ತರಹ feed ನಡುವೆ swipe ಸಾಲು (3ನೇ ಬರಹದ ನಂತರ).
+  if (suggest) cards.splice(Math.min(3, cards.length), 0, suggest);
+  list.innerHTML = cards.join("");
   armPhotoFade(list);
 }
 
+// ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು: ನಾನು + ಈಗಿನ ಸ್ನೇಹಿತರು + ಈಗಾಗಲೇ ವಿನಂತಿ ಕಳುಹಿಸಿದವರು ಬಿಟ್ಟು.
+async function loadSuggestedFriends() {
+  state.suggestedFriends = [];
+  if (!state.user || !isFirebaseConfigured) return;
+  try {
+    const snap = await getDocs(query(collection(db, "users"), orderBy("username"), limit(20)));
+    state.suggestedFriends = snap.docs
+      .map((d) => ({ uid: d.id, ...d.data() }))
+      .filter((u) => u.uid !== state.user.uid && !isFriend(u.uid) && !state.sentRequests.has(u.uid) && u.username)
+      .slice(0, 8);
+  } catch (e) { state.suggestedFriends = []; }
+}
+
+function suggestedFriendsHtml() {
+  if (!state.suggestedFriends.length) return "";
+  return `
+  <div class="card suggest-box">
+    <h3 class="section-title" style="margin-bottom:10px">ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು</h3>
+    <div class="suggest-row">
+      ${state.suggestedFriends.map((u) => `
+        <div class="suggest-card">
+          ${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 64)}
+          <b class="suggest-name">${esc(u.displayName || "")}</b>
+          <span class="uname">@${esc(u.username || "")}</span>
+          <button class="btn btn-sm suggest-add" data-suggest-add="${esc(u.uid)}">ಸ್ನೇಹಿತರಾಗಿ</button>
+        </div>`).join("")}
+    </div>
+  </div>`;
+}
+
 async function onFeedClick(e) {
+  const suggestBtn = e.target.closest("[data-suggest-add]");
+  if (suggestBtn) {
+    e.stopPropagation();
+    const uid = suggestBtn.dataset.suggestAdd;
+    const u = state.suggestedFriends.find((x) => x.uid === uid);
+    if (!u) return;
+    suggestBtn.disabled = true;
+    suggestBtn.textContent = "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ";
+    state.sentRequests.add(uid);
+    await sendFriendRequest(uid, u);
+    return;
+  }
   const likeBtn = e.target.closest("[data-like]");
   if (likeBtn) {
     e.stopPropagation();
@@ -1413,6 +1530,10 @@ async function renderPost(postId) {
   const commentsSnap = await getDocs(query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc"), limit(100))).catch(() => null);
   const comments = commentsSnap ? commentsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
 
+  // ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು/ಪೋಸ್ಟರ್‌ಗಳು — feed cache ಖಾಲಿ ಇದ್ದರೆ (ನೇರ link ನಿಂದ ಬಂದಾಗ) ತಂದುಕೊಳ್ಳಿ.
+  if (!state.feedPosts.length) await loadFeedPosts().catch(() => {});
+  const rel = relatedFor(post);
+
   const viewerIsFriend = state.user ? (state.user.uid === post.authorId || isFriend(post.authorId)) : false;
   const canComment = !authorProfile || authorProfile.privacy?.allowComments === "everyone" || viewerIsFriend;
 
@@ -1458,7 +1579,9 @@ async function renderPost(postId) {
            </form>`
         : `<p class="privacy-notice">ಈ ಬರಹದ ಕಾಮೆಂಟ್‌ಗಳು ಲೇಖಕರ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ.</p>`}
       ${!state.user && canComment ? `<p class="muted small center">ಕಾಮೆಂಟ್ ಮಾಡಲು <a href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>.</p>` : ""}
-    </div>`;
+    </div>
+    ${rel.articles.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು</h3>${rel.articles.map(relatedRowHtml).join("")}</div>` : ""}
+    ${rel.posters.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್‌ಗಳು</h3><div class="related-posters">${rel.posters.map((p) => `<a class="related-poster" href="#/post/${esc(p.id)}">${p.photoURL ? `<img src="${esc(p.photoURL)}" alt="" loading="lazy">` : `<span class="related-poster-ph"></span>`}<span>${esc(p.title)}</span></a>`).join("")}</div></div>` : ""}`;
 
   armPhotoFade(view);
   $("#likeBtn").onclick = async () => {

@@ -112,6 +112,26 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 
 /* ---------- Layout ---------- */
 .view { max-width: 640px; margin: 0 auto; padding: 14px 12px 20px; position: relative; z-index: 1; background: #FFFFFF; touch-action: pan-y; will-change: transform; }
+/* Feed sort toggle (ನಿಮಗಾಗಿ / ಇತ್ತೀಚಿನ) */
+.sort-toggle { display: flex; gap: 6px; margin: 10px 0 4px; }
+.sort-btn { flex: 1; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: #FFFFFF; color: #000000; font-weight: 600; font-size: 14px; cursor: pointer; }
+.sort-btn.active { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+/* Suggested friends — FB ತರಹ ಅಡ್ಡ swipe ಸಾಲು */
+.suggest-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.suggest-row::-webkit-scrollbar { display: none; }
+.suggest-card { flex: 0 0 148px; scroll-snap-align: start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #FFFFFF; }
+.suggest-name { font-size: 14px; }
+.suggest-card .uname { font-size: 12px; }
+.suggest-add { margin-top: 6px; }
+/* Related — post ಪುಟದ ಕೆಳಗೆ */
+.related-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); color: #000000; text-decoration: none; }
+.related-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.related-row-main b { font-size: 15px; }
+.related-posters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.related-poster { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: #000000; text-decoration: none; background: #FFFFFF; }
+.related-poster img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.related-poster span { display: block; padding: 8px 10px; font-size: 14px; font-weight: 600; }
+.related-poster-ph { display: block; aspect-ratio: 4 / 3; background: #EFEFEF; }
 /* Finger-drag swipe peek — ಮುಂದಿನ tab ನ skeleton, drag ಮಾಡುವಾಗ ಹಿಂದಿನಿಂದ ಬರುತ್ತದೆ. */
 #dragPeek { position: fixed; display: none; pointer-events: none; z-index: 0; background: #FFFFFF; padding: 14px 12px 20px; will-change: transform; overflow: hidden; }
 .card {
