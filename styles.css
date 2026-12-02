@@ -132,6 +132,28 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 .related-poster img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .related-poster span { display: block; padding: 8px 10px; font-size: 14px; font-weight: 600; }
 .related-poster-ph { display: block; aspect-ratio: 4 / 3; background: #EFEFEF; }
+.related-poster-vid { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #000000; }
+/* Nav bar search icon */
+.search-btn { text-decoration: none; margin-right: 2px; }
+.search-btn:hover { text-decoration: none; }
+/* Post media (video) */
+.post-media { border-radius: 10px; margin-top: 10px; width: 100%; display: block; background: #000000; }
+.post-media[hidden] { display: none; }
+/* Tags */
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag-chip { border: 1px solid var(--line); background: #FFFFFF; color: #000000; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+/* Profile cover photo (FB ತರಹ) */
+.profile-card { overflow: hidden; }
+.profile-cover { margin: -14px -14px 0; height: 150px; overflow: hidden; }
+.profile-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-cover-none { background: linear-gradient(135deg, #0F4C4C, #177E70 55%, #C08A3E); }
+.profile-card.has-cover .profile-head { margin-top: -46px; }
+.profile-card.has-cover .profile-head .avatar,
+.profile-card.has-cover .profile-head .avatar-initial { border: 4px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+/* Cover preview (settings) */
+.cover-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 64px; display: flex; align-items: center; justify-content: center; background: #F5F5F5; }
+.cover-preview img { width: 100%; aspect-ratio: 8 / 3; object-fit: cover; display: block; }
+.cover-placeholder { color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
 /* Finger-drag swipe peek — ಮುಂದಿನ tab ನ skeleton, drag ಮಾಡುವಾಗ ಹಿಂದಿನಿಂದ ಬರುತ್ತದೆ. */
 #dragPeek { position: fixed; display: none; pointer-events: none; z-index: 0; background: #FFFFFF; padding: 14px 12px 20px; will-change: transform; overflow: hidden; }
 .card {

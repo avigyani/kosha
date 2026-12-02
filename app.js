@@ -37,6 +37,7 @@ const state = {
   feedCategory: "all",
   feedSearch: "",
   feedSort: "foryou", // "foryou" (algorithm) | "latest"
+  searchQuery: "", // ಹುಡುಕು ಪುಟ / ಟ್ಯಾಗ್ click ನಿಂದ ಬಂದ query
   stories: [],
   likedPostIds: new Set(),
   suggestedFriends: [], // feed ನಲ್ಲಿ ತೋರಿಸುವ ಸೂಚಿಸಲಾದ ಸ್ನೇಹಿತರು
@@ -270,6 +271,44 @@ function handleUploadError(err) {
   }
 }
 
+// ವಿಡಿಯೋ ಅಪ್‌ಲೋಡ್ (Cloudinary, unsigned — ಫೋಟೋದಂತೆಯೇ, /video/upload).
+// 50MB ಮಿತಿ — free tier quota ಉಳಿಸಲು.
+async function uploadVideo(file, folder) {
+  if (!isCloudinaryConfigured) throw new Error("cloudinary-not-configured");
+  if ((file.size || 0) > 50 * 1024 * 1024) throw new Error("video-too-big");
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("upload_preset", cloudinaryConfig.uploadPreset);
+  fd.append("folder", folder);
+  let res;
+  try {
+    res = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/video/upload`,
+      { method: "POST", body: fd }
+    );
+  } catch (e) {
+    throw new Error("upload-network-error");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.secure_url) {
+    throw new Error(data?.error?.message || "upload-failed");
+  }
+  return data.secure_url;
+}
+
+// ಬರಹದ ಮಾಧ್ಯಮ: ವಿಡಿಯೋ ಇದ್ದರೆ video player, ಫೋಟೋ ಇದ್ದರೆ img.
+function mediaHtml(p) {
+  if (p.videoURL) return `<video class="post-media" src="${esc(p.videoURL)}" controls preload="metadata" playsinline></video>`;
+  if (p.photoURL) return `<img class="post-photo" src="${esc(p.photoURL)}" alt="" loading="lazy">`;
+  return "";
+}
+
+function tagChipsHtml(tags) {
+  const list = (tags || []).filter(Boolean);
+  if (!list.length) return "";
+  return `<div class="tag-row">${list.map((t) => `<button class="tag-chip" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`;
+}
+
 // ---------------- ಸ್ನೇಹಿತರ ಸಹಾಯಕಗಳು ----------------
 async function loadFriends() {
   state.friends = new Set();
@@ -339,13 +378,14 @@ const routes = [
   { re: /^#\/inbox$/, fn: renderInbox, nav: "inbox", page: "inbox" },
   { re: /^#\/chat\/([\w-]+)$/, fn: (m) => renderChat(m[1]), nav: "inbox", page: "chat" },
   { re: /^#\/create$/, fn: renderCreate, nav: "create", page: "create" },
+  { re: /^#\/search$/, fn: renderSearch, nav: "", page: "search" },
   { re: /^#\/login$/, fn: renderLogin, nav: "", page: "login" },
   { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "", page: "setup" },
 ];
 
 // ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಶೈಲಿ (body.page-* class) — styles.css ನೋಡಿ.
 // page-* class ಗಳನ್ನು ಬದಲಾಯಿಸುವಾಗ ಹಳೆಯ ಎಲ್ಲಾ class ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಿ.
-const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications", "page-inbox", "page-chat"];
+const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications", "page-inbox", "page-chat", "page-search"];
 function setPageClass(page) {
   document.body.classList.remove(...PAGE_CLASSES);
   if (page) document.body.classList.add(`page-${page}`);
@@ -1043,17 +1083,20 @@ function relatedFor(post) {
     .filter((p) => p.id !== post.id)
     .map((p) => {
       let s = 0;
-      if (p.category === post.category) s += 3;
+      if (p.category && p.category === post.category) s += 3;
       relatedWords(p.title).forEach((w) => { if (titleWords.has(w)) s += 2; else if (bodyWords.has(w)) s += 1; });
       relatedWords(p.content).forEach((w) => { if (titleWords.has(w)) s += 1; });
+      const tagSet = new Set((post.tags || []).map((t) => (t || "").toLowerCase()));
+      (p.tags || []).forEach((t) => { if (tagSet.has((t || "").toLowerCase())) s += 2; });
       return { p, s };
     })
     .sort((a, b) => b.s - a.s || (ts(b.p) - ts(a.p)));
   const pick = (isPhoto, n) => {
-    const out = scored.filter((x) => (x.p.category === "photo") === isPhoto && x.s > 0).slice(0, n).map((x) => x.p);
+    const hasMedia = (x) => !!(x.p.photoURL || x.p.videoURL);
+    const out = scored.filter((x) => hasMedia(x) === isPhoto && x.s > 0).slice(0, n).map((x) => x.p);
     if (out.length < n) {
       const have = new Set(out.map((p) => p.id));
-      const fill = scored.filter((x) => (x.p.category === "photo") === isPhoto && !have.has(x.p.id))
+      const fill = scored.filter((x) => hasMedia(x) === isPhoto && !have.has(x.p.id))
         .sort((a, b) => ts(b.p) - ts(a.p)).slice(0, n - out.length).map((x) => x.p);
       out.push(...fill);
     }
@@ -1062,9 +1105,10 @@ function relatedFor(post) {
   return { articles: pick(false, 3), posters: pick(true, 4) };
 }
 function relatedRowHtml(p) {
+  const head = p.title || (p.content || "").slice(0, 60);
   return `<a class="related-row" href="#/post/${esc(p.id)}">
-    <span class="related-row-main"><b>${esc(p.title)}</b><span class="uname">${esc(p.authorName || "")} • @${esc(p.authorUsername || "")}</span></span>
-    <span class="cat-badge">${esc(CATEGORIES[p.category] || p.category || "")}</span>
+    <span class="related-row-main"><b>${esc(head)}${p.title ? "" : "…"}</b><span class="uname">${esc(p.authorName || "")} • @${esc(p.authorUsername || "")}</span></span>
+    ${p.category ? `<span class="cat-badge">${esc(CATEGORIES[p.category] || p.category)}</span>` : ""}
   </a>`;
 }
 
@@ -1077,11 +1121,12 @@ function postCardHtml(p) {
       ${avatarHtml({ displayName: p.authorName, photoURL: p.authorPhoto })}
       <div class="who"><b>${esc(p.authorName)}</b>${badgeHtml(p.authorUsername, 15)}<br><span class="uname">@${esc(p.authorUsername || "")} • <span class="post-time">${timeAgo(p.createdAt)}</span></span></div>
     </div>
-    <span class="cat-badge">${esc(CATEGORIES[p.category] || p.category || "")}</span>
-    <h3 class="post-title">${esc(p.title)}</h3>
+    ${p.category ? `<span class="cat-badge">${esc(CATEGORIES[p.category] || p.category)}</span>` : ""}
+    ${p.title ? `<h3 class="post-title">${esc(p.title)}</h3>` : ""}
     <div class="post-content ${p.category === "kavana" ? "poem" : ""}">${esc(preview)}</div>
     ${(p.content || "").length > 320 ? `<button class="read-more" data-open="${esc(p.id)}">ಇನ್ನಷ್ಟು ಓದಿ</button>` : ""}
-    ${p.photoURL ? `<img class="post-photo" src="${esc(p.photoURL)}" alt="" loading="lazy">` : ""}
+    ${mediaHtml(p)}
+    ${tagChipsHtml(p.tags)}
     <div class="post-actions">
       <button class="action-btn ${liked ? "liked" : ""}" data-like="${esc(p.id)}" aria-label="ಇಷ್ಟ">
         <svg viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
@@ -1107,12 +1152,7 @@ async function renderFeed() {
       <button class="sort-btn ${state.feedSort === "foryou" ? "active" : ""}" data-sort="foryou">ನಿಮಗಾಗಿ</button>
       <button class="sort-btn ${state.feedSort === "latest" ? "active" : ""}" data-sort="latest">ಇತ್ತೀಚಿನ</button>
     </div>
-    <input class="search-box" id="feedSearch" type="search" placeholder="ಶೀರ್ಷಿಕೆ, ಬರಹ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರಿನಿಂದ ಹುಡುಕಿ..." value="${esc(state.feedSearch)}">
     <div id="feedList">${skeletonHtml(3)}</div>`;
-  $("#feedSearch").addEventListener("input", (e) => {
-    state.feedSearch = e.target.value;
-    renderFeedList();
-  });
   document.querySelectorAll("[data-sort]").forEach((b) => {
     b.addEventListener("click", () => {
       state.feedSort = b.dataset.sort;
@@ -1199,7 +1239,75 @@ function suggestedFriendsHtml() {
   </div>`;
 }
 
+// ಹುಡುಕು ಪುಟ — ಬರಹ + ಬಳಕೆದಾರ ಹುಡುಕಾಟ ಒಂದೇ ಜಾಗದಲ್ಲಿ (nav bar ನ search icon ನಿಂದ).
+async function renderSearch() {
+  if (!isFirebaseConfigured) { renderLanding(); return; }
+  view.innerHTML = `
+    <div class="card">
+      <h2>ಹುಡುಕಿ</h2>
+      <input class="search-box" id="globalSearch" type="search" placeholder="ಬರಹ, ಟ್ಯಾಗ್ ಅಥವಾ @ಬಳಕೆದಾರ ಹೆಸರು..." value="${esc(state.searchQuery || "")}">
+      <div id="searchResults"><p class="muted">ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.</p></div>
+    </div>`;
+  const input = $("#globalSearch");
+  const results = $("#searchResults");
+  let timer = null;
+  const run = async () => {
+    const q = input.value.trim().toLowerCase();
+    state.searchQuery = input.value.trim();
+    if (q.length < 2) {
+      results.innerHTML = `<p class="muted">ಹುಡುಕಲು ಟೈಪ್ ಮಾಡಿ — ಬರಹಗಳು ಮತ್ತು ಬಳಕೆದಾರರು ಇಲ್ಲೇ ಕಾಣಿಸುತ್ತಾರೆ.</p>`;
+      return;
+    }
+    results.innerHTML = loadingHtml("ಹುಡುಕುತ್ತಿದೆ...");
+    if (!state.feedPosts.length) await loadFeedPosts().catch(() => {});
+    const posts = state.feedPosts.filter((p) =>
+      (p.title || "").toLowerCase().includes(q) ||
+      (p.content || "").toLowerCase().includes(q) ||
+      (p.authorUsername || "").toLowerCase().includes(q) ||
+      (p.authorName || "").toLowerCase().includes(q) ||
+      (p.tags || []).join(" ").toLowerCase().includes(q));
+    let users = [];
+    if (state.user) {
+      try {
+        const [byUsername, byName] = await Promise.all([
+          getDocs(query(collection(db, "users"), orderBy("username"), startAt(q), endAt(q + ""), limit(10))),
+          getDocs(query(collection(db, "users"), orderBy("displayName"), startAt(q), endAt(q + ""), limit(10))),
+        ]);
+        const seen = new Set();
+        [...byUsername.docs, ...byName.docs].forEach((d) => {
+          if (!seen.has(d.id)) { seen.add(d.id); users.push({ uid: d.id, ...d.data() }); }
+        });
+      } catch (e) { users = []; }
+    }
+    if (!posts.length && !users.length) {
+      results.innerHTML = `<p class="muted center">ಏನೂ ಸಿಗಲಿಲ್ಲ — ಬೇರೆ ಪದ ಪ್ರಯತ್ನಿಸಿ.</p>`;
+      return;
+    }
+    results.innerHTML = `
+      ${posts.length ? `<h3 class="section-title">ಬರಹಗಳು (${posts.length})</h3>${posts.slice(0, 10).map(relatedRowHtml).join("")}` : ""}
+      ${users.length ? `<h3 class="section-title">ಬಳಕೆದಾರರು (${users.length})</h3>${users.map((u) => `
+        <a class="related-row" href="#/u/${esc(u.username || "")}">
+          ${avatarHtml({ displayName: u.displayName, photoURL: u.photoURL }, 42)}
+          <span class="related-row-main"><b>${esc(u.displayName || "")}</b><span class="uname">@${esc(u.username || "")}</span></span>
+          ${badgeHtml(u.username, 15)}
+        </a>`).join("")}` : ""}`;
+  };
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 300);
+  });
+  if ((state.searchQuery || "").trim().length >= 2) run();
+  input.focus();
+}
+
 async function onFeedClick(e) {
+  const tagBtn = e.target.closest("[data-tag]");
+  if (tagBtn) {
+    e.stopPropagation();
+    state.searchQuery = tagBtn.dataset.tag;
+    location.hash = "#/search";
+    return;
+  }
   const suggestBtn = e.target.closest("[data-suggest-add]");
   if (suggestBtn) {
     e.stopPropagation();
@@ -1427,52 +1535,86 @@ function renderCreate() {
       <h2>ಹೊಸ ಬರಹ</h2>
       <p class="muted">ನಿಮ್ಮ ಕವನ, ಕಥೆ ಅಥವಾ ಲೇಖನವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ಪ್ರಕಟಿಸಿದ ಕೂಡಲೇ ಎಲ್ಲರಿಗೂ ಕಾಣಿಸುತ್ತದೆ.</p>
       <form id="postForm">
-        <div class="field"><label for="postTitle">ಶೀರ್ಷಿಕೆ</label>
-          <input id="postTitle" required maxlength="120" placeholder="ಬರಹದ ಶೀರ್ಷಿಕೆ"></div>
-        <div class="field"><label for="postCategory">ವರ್ಗ</label>
-          <select id="postCategory">
-            <option value="kavana">ಕವನ</option>
-            <option value="kathe">ಕಥೆ</option>
-            <option value="lekhana">ಲೇಖನ</option>
-            <option value="photo">ಫೋಟೋ</option>
-          </select></div>
         <div class="field"><label for="postContent">ಬರಹ</label>
           <textarea id="postContent" required maxlength="20000" placeholder="ಇಲ್ಲಿ ನಿಮ್ಮ ಬರಹವನ್ನು ಬರೆಯಿರಿ..."></textarea></div>
-        <div class="field"><label for="postPhoto">ಫೋಟೋ (ಐಚ್ಛಿಕ)</label>
-          <input id="postPhoto" type="file" accept="image/*">
-          <p class="hint">ಫೋಟೋ 1200px ಗೆ ಚಿಕ್ಕದಾಗಿ, compress ಮಾಡಿ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆ.</p>
-          <img id="photoPreview" class="post-photo" hidden alt=""></div>
+        <div class="field"><label for="postMedia">ಫೋಟೋ ಅಥವಾ ವಿಡಿಯೋ (ಐಚ್ಛಿಕ)</label>
+          <input id="postMedia" type="file" accept="image/*,video/*">
+          <p class="hint">ಫೋಟೋ 1200px ಗೆ ಚಿಕ್ಕದಾಗಿ, compress ಮಾಡಿ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆ. ವಿಡಿಯೋ ಗರಿಷ್ಠ 50MB.</p>
+          <img id="photoPreview" class="post-photo" hidden alt="">
+          <video id="videoPreview" class="post-media" controls hidden playsinline></video>
+          <p class="error" id="mediaError" hidden></p></div>
+        <div class="field"><label for="postTags">ಟ್ಯಾಗ್‌ಗಳು (ಐಚ್ಛಿಕ)</label>
+          <input id="postTags" maxlength="120" placeholder="ಉದಾ: ಕವನ, ಪ್ರೀತಿ, ಮಳೆ">
+          <p class="hint">comma (,) ನಿಂದ ಬೇರ್ಪಡಿಸಿ — ಗರಿಷ್ಠ 5 ಟ್ಯಾಗ್‌ಗಳು.</p></div>
         <button class="btn btn-block" type="submit" id="publishBtn">ಪ್ರಕಟಿಸಿ</button>
       </form>
     </div>`;
-  $("#postPhoto").addEventListener("change", (e) => {
+  $("#postMedia").addEventListener("change", (e) => {
     const f = e.target.files[0];
-    const prev = $("#photoPreview");
-    if (f) { prev.src = URL.createObjectURL(f); prev.hidden = false; }
-    else { prev.hidden = true; }
+    const imgPrev = $("#photoPreview");
+    const vidPrev = $("#videoPreview");
+    const errEl = $("#mediaError");
+    errEl.hidden = true;
+    if (imgPrev.src) URL.revokeObjectURL(imgPrev.src);
+    if (vidPrev.src) URL.revokeObjectURL(vidPrev.src);
+    imgPrev.hidden = true;
+    vidPrev.hidden = true;
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    if ((f.type || "").startsWith("video/")) {
+      if ((f.size || 0) > 50 * 1024 * 1024) {
+        errEl.textContent = "ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.";
+        errEl.hidden = false;
+        e.target.value = "";
+        return;
+      }
+      vidPrev.src = url;
+      vidPrev.hidden = false;
+    } else {
+      imgPrev.src = url;
+      imgPrev.hidden = false;
+    }
   });
   $("#postForm").onsubmit = async (e) => {
     e.preventDefault();
     const btn = $("#publishBtn");
     btn.disabled = true;
     try {
-      const file = $("#postPhoto").files[0];
+      const file = $("#postMedia").files[0];
       let photoURL = "";
+      let videoURL = "";
       if (file) {
         try {
-          const blob = await processImage(file, 1200);
-          photoURL = await uploadImage(blob, "kosha/posts");
-        } catch (err) { handleUploadError(err); }
+          if ((file.type || "").startsWith("video/")) {
+            videoURL = await uploadVideo(file, "kosha/posts");
+          } else {
+            const blob = await processImage(file, 1200);
+            photoURL = await uploadImage(blob, "kosha/posts");
+          }
+        } catch (err) {
+          console.error(err);
+          toast(err && err.message === "video-too-big"
+            ? "ವಿಡಿಯೋ 50MB ಗಿಂತ ದೊಡ್ಡದಿದೆ — ಚಿಕ್ಕ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ"
+            : err && err.message === "cloudinary-not-configured"
+              ? "ಮೀಡಿಯಾ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"
+              : "ಮೀಡಿಯಾ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮೀಡಿಯಾ ಇಲ್ಲದೆ ಮುಂದುವರಿಸಲಾಗುತ್ತಿದೆ");
+        }
       }
+      const tags = $("#postTags").value.split(",")
+        .map((t) => t.replace(/^#+/, "").trim())
+        .filter((t) => t.length > 0 && t.length <= 20)
+        .slice(0, 5);
       const refDoc = await addDoc(collection(db, "posts"), {
         authorId: state.user.uid,
         authorName: state.profile.displayName,
         authorUsername: state.profile.username,
         authorPhoto: state.profile.photoURL || "",
-        title: $("#postTitle").value.trim(),
-        category: $("#postCategory").value,
+        title: "",
+        category: "",
         content: $("#postContent").value.trim(),
         photoURL,
+        videoURL,
+        tags,
         likesCount: 0,
         commentsCount: 0,
         sharesCount: 0,
@@ -1533,10 +1675,11 @@ async function renderPost(postId) {
         <div class="who"><b><a href="#/u/${esc(post.authorUsername || "")}" style="color:inherit">${esc(post.authorName)}</a></b>${badgeHtml(post.authorUsername, 15)}<br>
         <span class="uname">@${esc(post.authorUsername || "")} • <span class="post-time">${timeAgo(post.createdAt)}</span></span></div>
       </div>
-      <span class="cat-badge">${esc(CATEGORIES[post.category] || post.category || "")}</span>
-      <h2 class="post-title" style="font-size:22px">${esc(post.title)}</h2>
+      ${post.category ? `<span class="cat-badge">${esc(CATEGORIES[post.category] || post.category)}</span>` : ""}
+      ${post.title ? `<h2 class="post-title" style="font-size:22px">${esc(post.title)}</h2>` : ""}
       <div class="post-content ${post.category === "kavana" ? "poem" : ""}">${esc(post.content)}</div>
-      ${post.photoURL ? `<img class="post-photo" src="${esc(post.photoURL)}" alt="">` : ""}
+      ${mediaHtml(post)}
+      ${tagChipsHtml(post.tags)}
       <div class="post-actions">
         <button class="action-btn ${isLiked ? "liked" : ""}" id="likeBtn" data-post-id="${esc(postId)}">
           <svg viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
@@ -1570,9 +1713,13 @@ async function renderPost(postId) {
       ${!state.user && canComment ? `<p class="muted small center">ಕಾಮೆಂಟ್ ಮಾಡಲು <a href="#/login">ಲಾಗಿನ್ ಮಾಡಿ</a>.</p>` : ""}
     </div>
     ${rel.articles.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಬರಹಗಳು</h3>${rel.articles.map(relatedRowHtml).join("")}</div>` : ""}
-    ${rel.posters.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್‌ಗಳು</h3><div class="related-posters">${rel.posters.map((p) => `<a class="related-poster" href="#/post/${esc(p.id)}">${p.photoURL ? `<img src="${esc(p.photoURL)}" alt="" loading="lazy">` : `<span class="related-poster-ph"></span>`}<span>${esc(p.title)}</span></a>`).join("")}</div></div>` : ""}`;
+    ${rel.posters.length ? `<div class="card"><h3 class="section-title">ಸಂಬಂಧಿಸಿದ ಪೋಸ್ಟರ್‌ಗಳು</h3><div class="related-posters">${rel.posters.map((p) => `<a class="related-poster" href="#/post/${esc(p.id)}">${p.videoURL ? `<video class="related-poster-vid" src="${esc(p.videoURL)}" muted preload="metadata" playsinline></video>` : p.photoURL ? `<img src="${esc(p.photoURL)}" alt="" loading="lazy">` : `<span class="related-poster-ph"></span>`}<span>${esc(p.title || (p.content || "").slice(0, 40))}</span></a>`).join("")}</div></div>` : ""}`;
 
   armPhotoFade(view);
+  // ಟ್ಯಾಗ್ ಒತ್ತಿದರೆ ಹುಡುಕು ಪುಟಕ್ಕೆ (ಆ ಟ್ಯಾಗ್ ನೊಂದಿಗೆ).
+  view.querySelectorAll("[data-tag]").forEach((b) => {
+    b.onclick = () => { state.searchQuery = b.dataset.tag; location.hash = "#/search"; };
+  });
   $("#likeBtn").onclick = async () => {
     if (!requireAuth()) return;
     await toggleLike(postId);
@@ -1837,6 +1984,12 @@ async function renderOwnProfile() {
   await renderProfile(state.user.uid, state.profile.username);
 }
 
+function coverHtml(u) {
+  return u?.coverURL
+    ? `<div class="profile-cover"><img src="${esc(u.coverURL)}" alt=""></div>`
+    : `<div class="profile-cover profile-cover-none"></div>`;
+}
+
 async function renderProfile(uid, usernameHint = "") {
   view.innerHTML = loadingHtml();
   let userDoc = null;
@@ -1864,7 +2017,8 @@ async function renderProfile(uid, usernameHint = "") {
 
   if (!visible) {
     view.innerHTML = `
-      <div class="card center">
+      <div class="card center profile-card has-cover">
+        ${coverHtml(userDoc)}
         <div class="profile-head">
           ${avatarHtml(userDoc, 92)}
           <h2>${esc(userDoc.displayName)}${badgeHtml(userDoc.username, 22)}</h2>
@@ -1895,7 +2049,8 @@ async function renderProfile(uid, usernameHint = "") {
   } catch (e) { friendsCount = isOwner ? state.friends.size : null; }
 
   view.innerHTML = `
-    <div class="card">
+    <div class="card profile-card has-cover">
+      ${coverHtml(userDoc)}
       <div class="profile-head">
         ${avatarHtml(userDoc, 92)}
         <h2>${esc(userDoc.displayName)}${badgeHtml(userDoc.username, 22)}</h2>
@@ -2026,6 +2181,11 @@ async function renderSettings() {
           <div class="row">${avatarHtml(p, 56)}<input id="avatarFile" type="file" accept="image/*"></div>
           <p class="hint">ಹೊಸ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಹಳೆಯದರ ಬದಲಿಗೆ ಅದು ಕಾಣಿಸುತ್ತದೆ.</p>
           <p class="error" id="avatarError" hidden></p></div>
+        <div class="field"><label>ಕವರ್ ಫೋಟೋ</label>
+          <div class="cover-preview" id="coverPreview">${p.coverURL ? `<img src="${esc(p.coverURL)}" alt="">` : `<span class="cover-placeholder">ಕವರ್ ಫೋಟೋ ಇಲ್ಲ — ಅಗಲವಾದ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ</span>`}</div>
+          <input id="coverFile" type="file" accept="image/*" style="margin-top:8px">
+          <p class="hint">ಪ್ರೊಫೈಲ್ ಹಿಂದೆ FB ತರಹ ಕಾಣಿಸುತ್ತದೆ. ಅಗಲವಾದ ಫೋಟೋ ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತದೆ (ಕನಿಷ್ಠ 1200px ಅಗಲ).</p>
+          <p class="error" id="coverError" hidden></p></div>
         <div class="field"><label for="setDisplayName">ಹೆಸರು</label>
           <input id="setDisplayName" required maxlength="60" value="${esc(p.displayName)}"></div>
         <div class="field"><label for="setUsername">ಬಳಕೆದಾರ ಹೆಸರು</label>
@@ -2106,6 +2266,17 @@ async function renderSettings() {
       old.replaceWith(img);
     }
   });
+  // ಕವರ್ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದ ಕೂಡಲೇ preview ತೋರಿಸಿ.
+  let coverPreviewUrl = null;
+  $("#coverFile").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    const box = $("#coverPreview");
+    if (!box) return;
+    if (coverPreviewUrl) { URL.revokeObjectURL(coverPreviewUrl); coverPreviewUrl = null; }
+    if (!f) return;
+    coverPreviewUrl = URL.createObjectURL(f);
+    box.innerHTML = `<img src="${coverPreviewUrl}" alt="">`;
+  });
   $("#logoutBtn2").onclick = async () => { await signOut(auth); toast("ಲಾಗ್ಔಟ್ ಆಗಿದೆ"); location.hash = "#/"; };
   $("#settingsForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -2142,12 +2313,37 @@ async function renderSettings() {
           return;
         }
       }
+      let coverURL = p.coverURL || "";
+      const coverFile = $("#coverFile").files[0];
+      if (coverFile) {
+        try {
+          const blob = await processImage(coverFile, 1600);
+          coverURL = await uploadImage(blob, "kosha/covers");
+        } catch (err) {
+          // ಕವರ್ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾದರೆ ಉಳಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ (avatar ತರಹವೇ).
+          console.error(err);
+          const coverErr = $("#coverError");
+          const msg = err && err.message === "unsupported-format"
+            ? "ಈ ಫೋಟೋ format ಬೆಂಬಲಿಸುವುದಿಲ್ಲ — JPG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ"
+            : err && err.message === "image-read-failed"
+              ? "ಫೋಟೋ ಓದಲಾಗಲಿಲ್ಲ — ಬೇರೆ ಫೋಟೋ ಪ್ರಯತ್ನಿಸಿ"
+              : err && err.message === "cloudinary-not-configured"
+                ? "ಫೋಟೋ setup ಬಾಕಿ ಇದೆ — Cloudinary ಸಂರಚನೆ ಬೇಕು"
+                : "ಕವರ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ";
+          coverErr.textContent = msg;
+          coverErr.hidden = false;
+          toast(msg);
+          btn.disabled = false;
+          return;
+        }
+      }
       const updated = {
         displayName: $("#setDisplayName").value.trim(),
         username: newUsername,
         penName: $("#setPenName").value.trim(),
         bio: $("#setBio").value.trim(),
         photoURL,
+        coverURL,
         privacy: {
           profileVisibility: $("#setVisibility").value,
           allowComments: $("#setComments").value,
