@@ -161,6 +161,10 @@ input, textarea, select { font-family: inherit; font-size: 16px; color: var(--in
 .social-chip svg { width: 16px; height: 16px; }
 .social-inputs input { margin-top: 6px; }
 .social-inputs input:first-child { margin-top: 0; }
+/* Report */
+.radio-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 15px; }
+.report-btn { margin-left: auto; }
+.report-row { margin-top: 10px; }
 /* Contact card (login page) */
 .login-contact { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .28); border-radius: 16px; padding: 14px 16px; margin-top: 14px; text-align: center; color: #FAF6EF; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .login-contact p { margin: 4px 0 8px; font-size: 13px; opacity: .9; }

@@ -33,6 +33,7 @@ const state = {
   user: null,        // Firebase Auth user
   profile: null,     // users/{uid} ದಾಖಲೆ
   friends: new Set(),// ಸ್ನೇಹಿತರ uid ಗಳು
+  following: new Set(),// ನಾನು ಅನುಸರಿಸುತ್ತಿರುವ uid ಗಳು
   feedPosts: [],
   feedCategory: "all",
   feedSearch: "",
@@ -320,6 +321,15 @@ async function loadFriends() {
   } catch (e) { /* ಪಟ್ಟಿ ಖಾಲಿ ಇರಬಹುದು */ }
 }
 
+async function loadFollowing() {
+  state.following = new Set();
+  if (!state.user) return;
+  try {
+    const snap = await getDocs(query(collection(db, "follows"), where("followerId", "==", state.user.uid)));
+    snap.forEach((d) => state.following.add(d.data().followingId));
+  } catch (e) { /* ಪಟ್ಟಿ ಖಾಲಿ ಇರಬಹುದು */ }
+}
+
 function isFriend(uid) { return state.friends.has(uid); }
 
 async function areFriends(a, b) {
@@ -380,13 +390,14 @@ const routes = [
   { re: /^#\/chat\/([\w-]+)$/, fn: (m) => renderChat(m[1]), nav: "inbox", page: "chat" },
   { re: /^#\/create$/, fn: renderCreate, nav: "create", page: "create" },
   { re: /^#\/search$/, fn: renderSearch, nav: "", page: "search" },
+  { re: /^#\/reports$/, fn: renderReports, nav: "", page: "reports" },
   { re: /^#\/login$/, fn: renderLogin, nav: "", page: "login" },
   { re: /^#\/setup-profile$/, fn: renderProfileSetup, nav: "", page: "setup" },
 ];
 
 // ಪ್ರತಿ ಪುಟಕ್ಕೂ ತನ್ನದೇ ಶೈಲಿ (body.page-* class) — styles.css ನೋಡಿ.
 // page-* class ಗಳನ್ನು ಬದಲಾಯಿಸುವಾಗ ಹಳೆಯ ಎಲ್ಲಾ class ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಿ.
-const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications", "page-inbox", "page-chat", "page-search"];
+const PAGE_CLASSES = ["page-feed", "page-post", "page-profile", "page-friends", "page-settings", "page-create", "page-about", "page-login", "page-setup", "page-stories", "page-notifications", "page-inbox", "page-chat", "page-search", "page-reports"];
 function setPageClass(page) {
   document.body.classList.remove(...PAGE_CLASSES);
   if (page) document.body.classList.add(`page-${page}`);
@@ -473,6 +484,7 @@ function renderTopActions() {
         <div class="avatar-dropdown" id="avatarDropdown" hidden>
           <a href="#/profile">ನನ್ನ ಪ್ರೊಫೈಲ್</a>
           <a href="#/settings">ಸೆಟ್ಟಿಂಗ್ಸ್</a>
+          ${isKoshaOfficialUser() ? `<a href="#/reports">ವರದಿಗಳು</a>` : ""}
           <button type="button" id="logoutBtn">ಲಾಗ್ಔಟ್</button>
         </div>
       </div>`;
@@ -534,6 +546,7 @@ if (isFirebaseConfigured) {
         if (snap.exists()) {
           state.profile = { uid: user.uid, ...snap.data() };
           await loadFriends();
+          await loadFollowing();
         }
       } catch (e) { console.error(e); }
       if (!state.profile && !location.hash.startsWith("#/setup-profile") && !location.hash.startsWith("#/login")) {
@@ -1067,7 +1080,7 @@ function rankScore(p) {
   const ageH = Math.max(0, (Date.now() - ts) / 3600000);
   const fresh = ageH < 6 ? 30 : ageH < 24 ? 20 : ageH < 72 ? 10 : 0;
   const engage = Math.min(30, (p.likesCount || 0) * 2 + (p.commentsCount || 0) * 3 + (p.sharesCount || 0) * 2);
-  const friend = state.user && p.authorId === state.user.uid ? 5 : isFriend(p.authorId) ? 25 : 0;
+  const friend = state.user && p.authorId === state.user.uid ? 5 : isFriend(p.authorId) ? 25 : state.following.has(p.authorId) ? 15 : 0;
   return fresh + engage + friend;
 }
 function rankPosts(list) {
@@ -1146,6 +1159,9 @@ function postCardHtml(p) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
         ${p.sharesCount || 0}
       </button>
+      ${state.user && p.authorId !== state.user.uid ? `<button class="action-btn report-btn" data-report="${esc(p.id)}" aria-label="ವರದಿ ಮಾಡಿ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+      </button>` : ""}
     </div>
   </article>`;
 }
@@ -1307,6 +1323,12 @@ async function renderSearch() {
 }
 
 async function onFeedClick(e) {
+  const reportBtn = e.target.closest("[data-report]");
+  if (reportBtn) {
+    e.stopPropagation();
+    openReportModal(reportBtn.dataset.report);
+    return;
+  }
   const tagBtn = e.target.closest("[data-tag]");
   if (tagBtn) {
     e.stopPropagation();
@@ -1432,6 +1454,148 @@ async function sharePost(postId) {
       try { await updateDoc(doc(db, "posts", postId), { sharesCount: increment(1) }); p.sharesCount = (p.sharesCount || 0) + 1; } catch (e) { /* ಎಣಿಕೆ ಐಚ್ಛಿಕ */ }
     }
   } catch (err) { /* ಬಳಕೆದಾರರು share ರದ್ದು ಮಾಡಿದರೆ ನಿರ್ಲಕ್ಷಿಸಿ */ }
+}
+
+const REPORT_REASONS = [
+  "ಅಶ್ಲೀಲ / ಅನುಚಿತ ವಿಷಯ",
+  "ಸ್ಪ್ಯಾಮ್",
+  "ದ್ವೇಷ / ಕಿರುಕುಳ",
+  "ತಪ್ಪು ಮಾಹಿತಿ",
+  "ಇತರೆ",
+];
+
+// ಬರಹವನ್ನು ವರದಿ ಮಾಡಿ — ಕಾರಣ ಆಯ್ಕೆ ಮಾಡುವ modal.
+function openReportModal(postId) {
+  if (!requireAuth()) return;
+  const root = $("#modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" id="reportBackdrop">
+      <div class="modal-box">
+        <h3>ಬರಹವನ್ನು ವರದಿ ಮಾಡಿ</h3>
+        <p class="muted small">ಈ ಬರಹದಲ್ಲಿ ಏನು ತಪ್ಪಿದೆ? ನಿಮ್ಮ ವರದಿ ಕೋಶ ತಂಡಕ್ಕೆ (${KOSHA_CONTACT_EMAIL}) ತಲುಪುತ್ತದೆ.</p>
+        <form id="reportForm">
+          <div class="field">
+            ${REPORT_REASONS.map((r, i) => `
+              <label class="radio-row"><input type="radio" name="reportReason" value="${esc(r)}" ${i === 0 ? "checked" : ""}> ${esc(r)}</label>`).join("")}
+          </div>
+          <div class="field"><label for="reportDetail">ವಿವರ (ಐಚ್ಛಿಕ)</label>
+            <textarea id="reportDetail" maxlength="300" style="min-height:70px" placeholder="ಏನು ತಪ್ಪಿದೆ ಎಂದು ಒಂದು ಸಾಲಿನಲ್ಲಿ ಬರೆಯಿರಿ..."></textarea></div>
+          <p class="error" id="reportError" hidden></p>
+          <div class="row">
+            <button class="btn btn-block" type="submit" id="reportSubmit">ವರದಿ ಮಾಡಿ</button>
+            <button class="btn btn-ghost btn-block" type="button" id="reportCancel">ರದ್ದು</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  const close = () => { root.innerHTML = ""; };
+  $("#reportCancel").onclick = close;
+  $("#reportBackdrop").onclick = (e) => { if (e.target.id === "reportBackdrop") close(); };
+  $("#reportForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $("#reportSubmit");
+    btn.disabled = true;
+    try {
+      await submitReport(postId);
+      close();
+    } catch (err) {
+      console.error(err);
+      const errEl = $("#reportError");
+      errEl.textContent = err && err.message === "already-reported"
+        ? "ಈ ಬರಹವನ್ನು ನೀವು ಈಗಾಗಲೇ ವರದಿ ಮಾಡಿದ್ದೀರಿ."
+        : "ವರದಿ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+      errEl.hidden = false;
+      btn.disabled = false;
+    }
+  };
+}
+
+async function submitReport(postId) {
+  const me = state.user.uid;
+  const reportId = `${postId}_${me}`;
+  const existing = await getDoc(doc(db, "reports", reportId)).catch(() => null);
+  if (existing?.exists()) throw new Error("already-reported");
+  const reason = (document.querySelector('input[name="reportReason"]:checked') || {}).value || REPORT_REASONS[0];
+  const detail = $("#reportDetail").value.trim();
+  const post = state.feedPosts.find((x) => x.id === postId) || null;
+  const postUrl = `${location.origin}${location.pathname}#/post/${postId}`;
+  await setDoc(doc(db, "reports", reportId), {
+    postId,
+    postAuthorId: post ? post.authorId : "",
+    postAuthorName: post ? (post.authorName || "") : "",
+    postAuthorUsername: post ? (post.authorUsername || "") : "",
+    postSnippet: post ? (post.title || (post.content || "").slice(0, 120)) : "",
+    reporterId: me,
+    reporterName: state.profile.displayName || "",
+    reporterUsername: state.profile.username || "",
+    reason,
+    detail,
+    status: "open",
+    createdAt: serverTimestamp(),
+  });
+  // ಇಮೇಲ್: ಬಳಕೆದಾರರ email app ತೆರೆದು, ಕೋಶ official email ಗೆ prefilled draft ಕೊಡುತ್ತದೆ.
+  const subject = `ಕೋಶ ವರದಿ: ${reason}`;
+  const body = `ಬರಹ: ${postUrl}\nಲೇಖಕ: ${post ? `${post.authorName || ""} (@${post.authorUsername || ""})` : ""}\nಕಾರಣ: ${reason}${detail ? `\nವಿವರ: ${detail}` : ""}\nವರದಿ ಮಾಡಿದವರು: ${state.profile.displayName || ""} (@${state.profile.username || ""})`;
+  window.location.href = `mailto:${KOSHA_CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  toast("ವರದಿ ಮಾಡಲಾಗಿದೆ — email app ನಲ್ಲಿ Send ಒತ್ತಿ");
+}
+
+function isKoshaOfficialUser() {
+  const u = (state.profile?.username || "").toLowerCase();
+  return u === "kosha_official" || u === "kosha_offical";
+}
+
+// ವರದಿಗಳು — ಕೇವಲ @kosha_official ಖಾತೆಗೆ (admin).
+async function renderReports() {
+  if (!requireAuth()) return;
+  if (!isKoshaOfficialUser()) {
+    view.innerHTML = `<div class="card center"><p>ಈ ಪುಟ ಕೇವಲ ಕೋಶ official ಖಾತೆಗೆ ಮಾತ್ರ.</p><a class="btn btn-sm" href="#/">ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ</a></div>`;
+    return;
+  }
+  view.innerHTML = `
+    <div class="card">
+      <h2>ವರದಿಗಳು</h2>
+      <div id="reportsList">${skeletonHtml(3)}</div>
+    </div>`;
+  try {
+    const snap = await getDocs(query(collection(db, "reports"), where("status", "==", "open")));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    const box = $("#reportsList");
+    if (!list.length) { box.innerHTML = `<p class="muted">ಯಾವುದೇ ಬಾಕಿ ವರದಿಗಳಿಲ್ಲ.</p>`; return; }
+    box.innerHTML = list.map((r) => `
+      <div class="card report-row">
+        <div><b>${esc(r.reason || "")}</b> — <a href="#/post/${esc(r.postId)}">ಬರಹ ನೋಡಿ</a></div>
+        <p class="muted small">${esc(r.postSnippet || "")}</p>
+        <p class="small">ಲೇಖಕ: ${esc(r.postAuthorName || "")} (@${esc(r.postAuthorUsername || "")}) • ವರದಿ: ${esc(r.reporterName || "")} (@${esc(r.reporterUsername || "")}) • ${timeAgo(r.createdAt)}</p>
+        ${r.detail ? `<p class="small">ವಿವರ: ${esc(r.detail)}</p>` : ""}
+        <div class="row">
+          <button class="btn btn-sm btn-outline" data-resolve="${esc(r.id)}">ಪರಿಹರಿಸಲಾಗಿದೆ</button>
+          <button class="btn btn-sm btn-ghost" data-delpost="${esc(r.postId)}" data-report="${esc(r.id)}" style="color:var(--copper)">ಬರಹ ಅಳಿಸಿ</button>
+        </div>
+      </div>`).join("");
+    box.querySelectorAll("[data-resolve]").forEach((b) => {
+      b.onclick = async () => {
+        await updateDoc(doc(db, "reports", b.dataset.resolve), { status: "resolved" }).catch(() => {});
+        toast("ಪರಿಹರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ");
+        route();
+      };
+    });
+    box.querySelectorAll("[data-delpost]").forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm("ಈ ಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?")) return;
+        try {
+          await deleteDoc(doc(db, "posts", b.dataset.delpost));
+          await updateDoc(doc(db, "reports", b.dataset.report), { status: "resolved" }).catch(() => {});
+          toast("ಬರಹ ಅಳಿಸಲಾಗಿದೆ");
+          route();
+        } catch (e) { toast("ಅಳಿಸಲಾಗಲಿಲ್ಲ."); }
+      };
+    });
+  } catch (e) {
+    console.error(e);
+    $("#reportsList").innerHTML = `<p class="muted">ವರದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.</p>`;
+  }
 }
 
 // ============================================================
@@ -1696,6 +1860,9 @@ async function renderPost(postId) {
           <span id="shareCount">${post.sharesCount || 0}</span>
         </button>
         ${state.user && state.user.uid === post.authorId ? `<button class="action-btn" id="deletePostBtn" style="color:var(--copper)">ಅಳಿಸಿ</button>` : ""}
+        ${state.user && state.user.uid !== post.authorId ? `<button class="action-btn report-btn" id="reportPostBtn" aria-label="ವರದಿ ಮಾಡಿ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        </button>` : ""}
       </div>
     </div>
     <div class="card">
@@ -1726,6 +1893,8 @@ async function renderPost(postId) {
   view.querySelectorAll("[data-tag]").forEach((b) => {
     b.onclick = () => { state.searchQuery = b.dataset.tag; location.hash = "#/search"; };
   });
+  const reportBtn = $("#reportPostBtn");
+  if (reportBtn) reportBtn.onclick = () => openReportModal(postId);
   $("#likeBtn").onclick = async () => {
     if (!requireAuth()) return;
     await toggleLike(postId);
@@ -2084,6 +2253,17 @@ async function renderProfile(uid, usernameHint = "") {
     friendsCount = fs.size;
   } catch (e) { friendsCount = isOwner ? state.friends.size : null; }
 
+  // ಅನುಯಾಯಿಗಳು + ಅನುಸರಿಸುತ್ತಿರುವವರ ಎಣಿಕೆ
+  let followersCount = null, followingCount = null;
+  try {
+    const [f1, f2] = await Promise.all([
+      getDocs(query(collection(db, "follows"), where("followingId", "==", uid))),
+      getDocs(query(collection(db, "follows"), where("followerId", "==", uid))),
+    ]);
+    followersCount = f1.size;
+    followingCount = f2.size;
+  } catch (e) { /* ನಿರ್ಲಕ್ಷಿಸಿ */ }
+
   view.innerHTML = `
     <div class="card profile-card has-cover">
       ${coverHtml(userDoc)}
@@ -2098,6 +2278,8 @@ async function renderProfile(uid, usernameHint = "") {
       <div class="profile-stats">
         <div class="stat"><b>${posts.length}</b><span>ಬರಹಗಳು</span></div>
         ${friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>ಸ್ನೇಹಿತರು</span></div>` : ""}
+        ${followersCount !== null ? `<div class="stat"><b>${followersCount}</b><span>ಅನುಯಾಯಿಗಳು</span></div>` : ""}
+        ${followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>ಅನುಸರಿಸುವವರು</span></div>` : ""}
       </div>
       <div class="center" id="profileActions"></div>
     </div>
@@ -2119,8 +2301,46 @@ async function renderProfile(uid, usernameHint = "") {
     msgBtn.textContent = "ಮೆಸೇಜ್";
     msgBtn.onclick = () => { location.hash = `#/chat/${chatIdFor(state.user.uid, uid)}`; };
     actions.appendChild(msgBtn);
+    await renderFollowAction(actions, uid);
   }
   $("#profilePosts").addEventListener("click", onFeedClick);
+}
+
+// Follow / Unfollow — ಸ್ನೇಹಿತರಾಗದೆ ಒಬ್ಬರ ಬರಹಗಳನ್ನು ಅನುಸರಿಸುವುದು.
+async function renderFollowAction(container, uid) {
+  if (!state.user || state.user.uid === uid) return;
+  const followId = `${state.user.uid}_${uid}`;
+  let isFollowing = state.following.has(uid);
+  if (!isFollowing) {
+    const snap = await getDoc(doc(db, "follows", followId)).catch(() => null);
+    isFollowing = !!snap?.exists();
+    if (isFollowing) state.following.add(uid);
+  }
+  const btn = document.createElement("button");
+  btn.className = isFollowing ? "btn btn-ghost btn-sm" : "btn btn-outline btn-sm";
+  btn.type = "button";
+  btn.textContent = isFollowing ? "✓ ಅನುಸರಿಸುತ್ತಿರುವೆ" : "ಅನುಸರಿಸಿ";
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      if (state.following.has(uid)) {
+        await deleteDoc(doc(db, "follows", followId));
+        state.following.delete(uid);
+        toast("ಅನುಸರಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ");
+      } else {
+        await setDoc(doc(db, "follows", followId), {
+          followerId: state.user.uid,
+          followingId: uid,
+          createdAt: serverTimestamp(),
+        });
+        state.following.add(uid);
+        sendNotification(uid, "follow", `${state.profile.displayName} ನಿಮ್ಮನ್ನು ಅನುಸರಿಸುತ್ತಿದ್ದಾರೆ`);
+        toast("ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ");
+      }
+      route();
+    } catch (e) { console.error(e); toast("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); btn.disabled = false; }
+  };
+  container.appendChild(btn);
 }
 
 async function renderFriendAction(container, uid, userDoc) {
@@ -2704,10 +2924,12 @@ async function renderFriends() {
     } catch (err) { box.innerHTML = `<p class="muted">ಹುಡುಕಲಾಗಲಿಲ್ಲ.</p>`; }
   });
 
-  // ಒಳಬರುವ ವಿನಂತಿಗಳು
+  // ಒಳಬರುವ ವಿನಂತಿಗಳು — orderBy ಇಲ್ಲ (composite index ಬೇಕಾಗುತ್ತದೆ);
+  // ದಿನಾಂಕದಂತೆ client-side sort ಮಾಡಲಾಗಿದೆ.
   try {
-    const qs = await getDocs(query(collection(db, "friendRequests", state.user.uid, "requests"), where("status", "==", "pending"), orderBy("createdAt", "desc")));
-    const reqs = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const qs = await getDocs(query(collection(db, "friendRequests", state.user.uid, "requests"), where("status", "==", "pending")));
+    const reqs = qs.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     $("#incomingList").innerHTML = reqs.length ? reqs.map((r) => `
       <div class="request-row">
         <span class="avatar-initial" style="width:40px;height:40px;font-size:17px">${esc((r.fromName || "ಕ")[0])}</span>

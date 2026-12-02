@@ -45,6 +45,12 @@ service cloud.firestore {
         || isOwner(userId)
         || isFriend(userId);
     }
+    // ಕೋಶ official ಖಾತೆ (@kosha_official) — ವರದಿಗಳನ್ನು ನೋಡುವುದು +
+    // ವರದಿಯಾದ ಬರಹವನ್ನು ಅಳಿಸುವುದು.
+    function isKoshaOfficial() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username in ['kosha_official', 'kosha_offical'];
+    }
 
     // ---- ಬಳಕೆದಾರರ ಪ್ರೊಫೈಲ್‌ಗಳು ----
     // get (ಒಂದು ಪ್ರೊಫೈಲ್ ತೆರೆಯುವುದು): ಮಾಲೀಕರು / ಸಾರ್ವಜನಿಕ / ಸ್ನೇಹಿತರು.
@@ -86,7 +92,7 @@ service cloud.firestore {
              .hasOnly(['likesCount', 'commentsCount', 'sharesCount'])
       );
       allow delete: if isSignedIn()
-        && resource.data.authorId == request.auth.uid;
+        && (resource.data.authorId == request.auth.uid || isKoshaOfficial());
 
       match /comments/{commentId} {
         allow read: if true;
@@ -118,8 +124,31 @@ service cloud.firestore {
     // ತೆಗೆಯುವಾಗ ಇಬ್ಬರ ಪಟ್ಟಿಯಿಂದಲೂ ಅಳಿಸಲಾಗುತ್ತದೆ — ಆದ್ದರಿಂದ
     // ಇಬ್ಬರಿಗೂ create/delete ಅನುಮತಿ ಇದೆ (ಆ್ಯಪ್ ತರ್ಕವೇ ಇದನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ).
     match /friends/{uid}/list/{friendUid} {
-      allow read: if isOwner(uid) || isOwner(friendUid);
+      // ಓದು: ಲಾಗಿನ್ ಆದವರು — ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಸ್ನೇಹಿತರ ಎಣಿಕೆ
+      // ಎಲ್ಲರಿಗೂ ಕಾಣಬೇಕಾದ್ದರಿಂದ (ಪಟ್ಟಿಯ ವಿವರ ಕೇವಲ ಹೆಸರುಗಳು ಮಾತ್ರ).
+      allow read: if isSignedIn();
       allow create, delete: if isOwner(uid) || isOwner(friendUid);
+    }
+
+    // ---- ಅನುಸರಣೆ (Follow) — ಒಂದು ಕಡೆ ಮಾತ್ರ ----
+    // doc id = followerId_followingId.
+    match /follows/{followId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.followerId == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.followerId == request.auth.uid;
+    }
+
+    // ---- ವರದಿಗಳು (Reports) ----
+    // ಬರಹ ವರದಿ: ಲಾಗಿನ್ ಆದವರು ತಮ್ಮ ಹೆಸರಿನಲ್ಲಿ ಮಾತ್ರ.
+    // ಓದು/ಪರಿಹಾರ: ಕೇವಲ ಕೋಶ official ಖಾತೆ (app ನಲ್ಲಿ ವರದಿಗಳ ಪುಟ).
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.reporterId == request.auth.uid;
+      allow read: if isKoshaOfficial();
+      allow update: if isKoshaOfficial()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
     }
 
     // ---- ಕಥೆಗಳು (24 ಗಂಟೆ) — ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ (ಲಾಗಿನ್ ಅಗತ್ಯ) ----
