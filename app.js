@@ -127,7 +127,7 @@ function avatarHtml(user, size = 42) {
 // ---------- Verified badge (FB ತರಹ) ----------
 // Official profile: @kosha_offical — yellow badge. Verified profiles: blue badge.
 // ಬಳಕೆದಾರ ಹೆಸರು ಬದಲಾಯಿಸಿದರೆ badge ಹೋಗುತ್ತದೆ — ಹೊಸ ಹೆಸರನ್ನು ಇಲ್ಲಿ ಸೇರಿಸಬೇಕು.
-const OFFICIAL_USERNAMES = ["kosha_offical"];
+const OFFICIAL_USERNAMES = ["kosha_offical", "kosha_official"];
 const VERIFIED_USERNAMES = [];
 function badgeFor(username) {
   if (!username) return null;
@@ -363,10 +363,12 @@ async function route() {
       setActiveNav(r.nav);
       setPageClass(r.page);
       try { await r.fn(m); } catch (e) { console.error(e); view.innerHTML = errorCard("ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."); }
-      // ಪ್ರತಿ route ಬದಲಾವಣೆಗೂ ಸಣ್ಣ fade-in (smooth feel).
-      view.classList.remove("view-in");
+      // ಪ್ರತಿ route ಬದಲಾವಣೆಗೂ ಸಣ್ಣ slide (smooth feel).
+      // Swipe ನಿಂದ ಬಂದರೆ ದಿಕ್ಕಿಗೆ ತಕ್ಕಂತೆ: ಮುಂದಿನ tab ಬಲದಿಂದ, ಹಿಂದಿನ tab ಎಡದಿಂದ.
+      view.classList.remove("view-in", "view-in-prev");
       void view.offsetWidth;
-      view.classList.add("view-in");
+      view.classList.add(swipeDir === "prev" ? "view-in-prev" : "view-in");
+      swipeDir = null;
       window.scrollTo({ top: 0 });
       return;
     }
@@ -499,6 +501,61 @@ if (isFirebaseConfigured) {
 }
 
 window.addEventListener("hashchange", route);
+
+// ---------------- Tab ಗಳ ನಡುವೆ ಬೆರಳಿನಿಂದ swipe (FB ತರಹ) ----------------
+// Top nav ನ 5 tab ಗಳು ಕ್ರಮವಾಗಿ: ಮುಖಪುಟ, ಬರೆಯಿರಿ, ಸ್ನೇಹಿತರು, ಇನ್‌ಬಾಕ್ಸ್, ಪ್ರೊಫೈಲ್.
+// ಎಡಕ್ಕೆ swipe → ಮುಂದಿನ tab; ಬಲಕ್ಕೆ swipe → ಹಿಂದಿನ tab. ಮೊದಲ/ಕೊನೆಯಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ.
+// ಲಂಬ scroll ಗೆ ತೊಂದರೆಯಿಲ್ಲ: ಅಡ್ಡ ಚಲನೆ ಸ್ಪಷ್ಟವಾಗಿ ಹೆಚ್ಚಿದ್ದರೆ ಮಾತ್ರ swipe.
+// Input/textarea ಒಳಗೆ swipe ಮಾಡಿದರೆ ಬರೆಯುವುದಕ್ಕೆ ಬಿಡಲಾಗುತ್ತದೆ.
+const SWIPE_TABS = ["#/", "#/create", "#/friends", "#/inbox", "#/profile"];
+let swipeDir = null; // "next" | "prev" — route() slide ದಿಕ್ಕಿಗೆ
+let swipeStart = null;
+
+function swipeTabIndex() {
+  return SWIPE_TABS.indexOf(location.hash || "#/");
+}
+
+function initSwipeNav() {
+  view.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { swipeStart = null; return; }
+    if (swipeTabIndex() === -1) { swipeStart = null; return; }
+    const t = e.target;
+    if (t.closest("input, textarea, select, [contenteditable='true']")) { swipeStart = null; return; }
+    // ಅಡ್ಡಲಾಗಿ scroll ಆಗುವ ಅಂಶದೊಳಗೆ swipe ಮಾಡಿದರೆ ಅದನ್ನು ಬಿಡಿ (ಉದಾ: story ಸಾಲು).
+    let el = t;
+    while (el && el !== view) {
+      if (el.scrollWidth > el.clientWidth + 4) { swipeStart = null; return; }
+      el = el.parentElement;
+    }
+    swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+
+  view.addEventListener("touchmove", (e) => {
+    if (!swipeStart) return;
+    const dx = e.touches[0].clientX - swipeStart.x;
+    const dy = e.touches[0].clientY - swipeStart.y;
+    // ಅಡ್ಡ swipe ಖಚಿತವಾದಾಗ ಮಾತ್ರ browser scroll ತಡೆ (ಲಂಬ scroll ಗೆ ತೊಂದರೆಯಿಲ್ಲ).
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) e.preventDefault();
+  }, { passive: false });
+
+  view.addEventListener("touchend", (e) => {
+    if (!swipeStart) return;
+    const dx = e.changedTouches[0].clientX - swipeStart.x;
+    const dy = e.changedTouches[0].clientY - swipeStart.y;
+    const dt = Date.now() - swipeStart.t;
+    swipeStart = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 900) return;
+    const i = swipeTabIndex();
+    if (i === -1) return;
+    const next = dx < 0 ? i + 1 : i - 1; // ಎಡಕ್ಕೆ = ಮುಂದಿನ tab
+    if (next < 0 || next >= SWIPE_TABS.length) return;
+    swipeDir = dx < 0 ? "next" : "prev";
+    location.hash = SWIPE_TABS[next];
+  }, { passive: true });
+
+  view.addEventListener("touchcancel", () => { swipeStart = null; }, { passive: true });
+}
+initSwipeNav();
 
 // ============================================================
 // ಮುಖಪುಟ / Setup ಪರದೆ (Firebase config ಇಲ್ಲದಿದ್ದಾಗ)

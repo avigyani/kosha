@@ -506,6 +506,7 @@ body.login-screen #setupBanner { display: none; }
   .login-anim { opacity: 1; animation: none; }
   .story-progress .seg.active i { animation: none; }
   .view-in { animation: none !important; }
+  .view-in-prev { animation: none !important; }
   .skel { animation: none !important; }
   .action-btn.liked svg { animation: none !important; }
   html { scroll-behavior: auto; }
@@ -514,6 +515,9 @@ body.login-screen #setupBanner { display: none; }
 /* ---------- FB/Insta polish: route slide, skeleton, heart pop, photo fade ---------- */
 .view-in { animation: viewSlide .28s cubic-bezier(.22, .9, .3, 1); }
 @keyframes viewSlide { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+/* Swipe ನಲ್ಲಿ ಹಿಂದಿನ tab ಗೆ ಹೋಗುವಾಗ ಪುಟ ಎಡದಿಂದ ಬರುತ್ತದೆ. */
+.view-in-prev { animation: viewSlidePrev .28s cubic-bezier(.22, .9, .3, 1); }
+@keyframes viewSlidePrev { from { transform: translateX(-28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
 /* Skeleton loading cards (feed) */
 .skel { display: block; border-radius: 8px; background: linear-gradient(90deg, #EFEFEF 25%, #F7F7F7 50%, #EFEFEF 75%); background-size: 200% 100%; animation: skelShimmer 1.2s ease-in-out infinite; }
