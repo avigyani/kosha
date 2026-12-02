@@ -409,6 +409,9 @@ code.inline { background: var(--cream-2); border: 1px solid var(--line); border-
 .profile-stats .stat { text-align: center; flex: 1 1 0; min-width: 0; }
 .profile-stats .stat b { display: block; font-size: 17px; }
 .profile-stats .stat span { font-size: 11px; color: var(--muted); line-height: 1.3; display: block; }
+/* ಪ್ರೊಫೈಲ್ action ಬಟನ್‌ಗಳು — ಅಕ್ಕಪಕ್ಕ ಸಾಲಾಗಿ, ಸಾಲು ಪೂರ್ತಿ ಸಮನಾಗಿ ಹರಡಿ (ಅಡ್ಡಾದಿಡ್ಡಿ wrap ಬೇಡ). */
+#profileActions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 480px; margin: 0 auto; }
+#profileActions .btn { flex: 1 1 auto; white-space: nowrap; }
 .privacy-notice {
   background: var(--copper-soft); border: 1px solid var(--copper); border-radius: 10px;
   padding: 12px; text-align: center; font-size: 13px; margin: 12px 0;
