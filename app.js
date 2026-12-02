@@ -346,7 +346,7 @@ const I18N_EN = {
   "ಸ್ನೇಹಿತರನ್ನು ಹುಡುಕಿ": "Find friends",
   "ಈ ಪ್ರೊಫೈಲ್ ಸಿಗಲಿಲ್ಲ.": "This profile was not found.",
   "ಅನುಯಾಯಿಗಳು": "Followers",
-  "ಅನುಸರಿಸುವವರು": "Following",
+  "ಅನುಸರಣೆ": "Following",
   "ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ": "Edit profile",
   "ನನ್ನ ಸ್ನೇಹಿತರು": "My friends",
   "✓ ಅನುಸರಿಸುತ್ತಿರುವೆ": "✓ Following",
@@ -2689,7 +2689,7 @@ async function renderProfile(uid, usernameHint = "") {
         <div class="stat"><b>${posts.length}</b><span>${t("ಬರಹಗಳು")}</span></div>
         ${friendsCount !== null ? `<div class="stat"><b>${friendsCount}</b><span>${t("ಸ್ನೇಹಿತರು")}</span></div>` : ""}
         ${followersCount !== null ? `<div class="stat"><b>${followersCount}</b><span>${t("ಅನುಯಾಯಿಗಳು")}</span></div>` : ""}
-        ${followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>${t("ಅನುಸರಿಸುವವರು")}</span></div>` : ""}
+        ${followingCount !== null ? `<div class="stat"><b>${followingCount}</b><span>${t("ಅನುಸರಣೆ")}</span></div>` : ""}
       </div>
       <div class="center" id="profileActions"></div>
     </div>
