@@ -149,12 +149,16 @@ service cloud.firestore {
         && request.auth.uid in resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['lastMessage', 'lastMessageAt', 'lastMessageBy', 'unread', 'participantNames', 'participantPhotos']);
+      allow delete: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
 
       match /messages/{messageId} {
         allow read: if isSignedIn()
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
         allow create: if isSignedIn()
           && request.resource.data.senderId == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow delete: if isSignedIn()
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
     }

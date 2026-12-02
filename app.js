@@ -1756,7 +1756,7 @@ async function renderSettings() {
     </div>
     <div class="card danger-zone">
       <h3>ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</h3>
-      <p class="muted">ಈ ಕ್ರಮೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಎಲ್ಲಾ ಬರಹಗಳು, ಕಾಮೆಂಟ್‌ಗಳು, like ಗಳು, ಕಥೆಗಳು, ಸ್ನೇಹಿತರ ಪಟ್ಟಿ ಮತ್ತು ಅಧಿಸೂಚನೆಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ.</p>
+      <p class="muted">ಈ ಕ್ರಮೆಯನ್ನು ಹಿಂತಿರುಗಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಎಲ್ಲಾ ಬರಹಗಳು, ಕಾಮೆಂಟ್‌ಗಳು, like ಗಳು, ಕಥೆಗಳು, ಸ್ನೇಹಿತರ ಪಟ್ಟಿ, ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ಚಾಟ್‌ಗಳು/ಮೆಸೇಜ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ — ಎದುರಿನವರಿಗೂ ನಿಮ್ಮ ಚಾಟ್ ಕಾಣುವುದಿಲ್ಲ.</p>
       <button class="btn btn-block" id="deleteAccountBtn" type="button">ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</button>
       <div id="deleteFlow" hidden>
         <p class="muted" style="margin-top:12px">ಖಚಿತಪಡಿಸಲು, ಕೆಳಗೆ <b>ಅಳಿಸಿ</b> ಎಂದು ಟೈಪ್ ಮಾಡಿ:</p>
@@ -2061,11 +2061,19 @@ async function renderSettings() {
         getDocs(query(collection(db, "notifications"), where("from", "==", uid))),
       ]);
       await batchDelete([...toMe.docs.map((d) => d.ref), ...fromMe.docs.map((d) => d.ref)]);
-      // 9. ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ + ಪ್ರೊಫೈಲ್
+      // 9. ನಿಮ್ಮ ಚಾಟ್‌ಗಳು + ಅವುಗಳ ಮೆಸೇಜ್‌ಗಳು (ಎದುರಿನವರಿಗೂ ಕಾಣುವುದಿಲ್ಲ)
+      progress("ನಿಮ್ಮ ಚಾಟ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
+      const myChats = await getDocs(query(collection(db, "chats"), where("participants", "array-contains", uid)));
+      for (const chatDoc of myChats.docs) {
+        const msgSnap = await getDocs(collection(db, "chats", chatDoc.id, "messages"));
+        await batchDelete(msgSnap.docs.map((d) => d.ref));
+      }
+      await batchDelete(myChats.docs.map((d) => d.ref));
+      // 10. ಬಳಕೆದಾರ ಹೆಸರಿನ ನಕ್ಷೆ + ಪ್ರೊಫೈಲ್
       progress("ಪ್ರೊಫೈಲ್ ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
       await deleteDoc(doc(db, "usernames", username));
       await deleteDoc(doc(db, "users", uid));
-      // 10. Auth ಖಾತೆ
+      // 11. Auth ಖಾತೆ
       progress("ಖಾತೆ ಅಳಿಸಲಾಗುತ್ತಿದೆ...");
       await deleteUser(auth.currentUser);
       toast("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ");
