@@ -39,16 +39,19 @@ service cloud.firestore {
         /databases/$(database)/documents/friends/$(request.auth.uid)/list/$(userId)
       );
     }
+    // ಲಾಕ್ ಆಗಿದೆಯೇ ಎಂದು ನೋಡುವ ಸಹಾಯಕ (ಹಳೆಯ ಪ್ರೊಫೈಲ್‌ಗಳಲ್ಲಿ
+    // profileLocked ಇಲ್ಲದಿದ್ದರೆ false ಎಂದು ಪರಿಗಣಿಸಿ).
+    // ಗಮನ: Rules ಭಾಷೆಯಲ್ಲಿ let / if ಹೇಳಿಕೆಗಳು ಇರುವುದಿಲ್ಲ — function
+    // ಒಂದೇ return expression ಆಗಿರಬೇಕು, ಅದಕ್ಕೇ ternary (? :) ಬಳಸಲಾಗಿದೆ.
+    function isProfileLocked(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.get('privacy', {}).get('profileLocked', false);
+    }
     function canSeeProfile(userId) {
-      let data = get(/databases/$(database)/documents/users/$(userId)).data;
-      // ಲಾಕ್: ಮಾಲೀಕರು ಅಥವಾ ಸ್ನೇಹಿತರಿಗೆ ಮಾತ್ರ (ಹಳೆಯ ಪ್ರೊಫೈಲ್‌ಗಳಲ್ಲಿ
-      // profileLocked ಇಲ್ಲದಿದ್ದರೆ false ಎಂದು ಪರಿಗಣಿಸಿ).
-      if (data.get('privacy', {}).get('profileLocked', false)) {
-        return isOwner(userId) || isFriend(userId);
-      }
-      return data.privacy.profileVisibility == 'public'
-        || isOwner(userId)
-        || isFriend(userId);
+      return isProfileLocked(userId)
+        ? (isOwner(userId) || isFriend(userId))
+        : (get(/databases/$(database)/documents/users/$(userId)).data.privacy.profileVisibility == 'public'
+          || isOwner(userId)
+          || isFriend(userId));
     }
     // ಕೋಶ official ಖಾತೆ (@kosha_official) — ವರದಿಗಳನ್ನು ನೋಡುವುದು +
     // ವರದಿಯಾದ ಬರಹವನ್ನು ಅಳಿಸುವುದು.
