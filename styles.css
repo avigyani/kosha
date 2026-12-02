@@ -409,7 +409,8 @@ body.login-screen #setupBanner { display: none; }
 /* ಹೊಳೆಯುವ ಲೋಗೋ */
 .login-logo {
   font-family: "Noto Serif Kannada", "Tiro Kannada", serif;
-  font-size: 48px; font-weight: 700; line-height: 1.05; text-align: center;
+  font-size: 48px; font-weight: 700; line-height: 1.5; text-align: center;
+  padding: 6px 0 4px;
   background: linear-gradient(110deg, #0F4C4C 35%, #C08A3E 50%, #0F4C4C 65%);
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
